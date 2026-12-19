@@ -1,0 +1,66 @@
+<view class="tab-page">
+  <nav-bar title="和弦库" />
+
+  <view class="page-pad">
+    <view class="search-pill chord-search">
+      <xp-icon name="search" color="ink3" size="34" />
+      <input
+        class="cs-input"
+        value="{{q}}"
+        placeholder="搜索和弦，如 Cadd9、F#m"
+        placeholder-class="cs-ph"
+        confirm-type="search"
+        bindinput="onSearchInput"
+      />
+      <view wx:if="{{q}}" class="cs-clear" bindtap="clearQ"><xp-icon name="close" color="ink3" size="26" /></view>
+    </view>
+
+    <scroll-view scroll-x class="hscroll roots" enhanced show-scrollbar="{{false}}">
+      <view class="hscroll-in">
+        <view
+          wx:for="{{roots}}"
+          wx:key="*this"
+          class="root {{root === item && !q ? 'on' : ''}}"
+          data-r="{{item}}"
+          bindtap="onRoot"
+        >{{item}}</view>
+      </view>
+    </scroll-view>
+
+    <scroll-view scroll-x class="hscroll typebar" enhanced show-scrollbar="{{false}}">
+      <view class="hscroll-in">
+        <view
+          wx:for="{{filters}}"
+          wx:key="key"
+          class="chip {{quality === item.key ? 'on' : ''}}"
+          data-k="{{item.key}}"
+          bindtap="onQuality"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="ct-lbl">
+      <text class="b">{{headerText || ' '}}</text>
+      <text class="s">指法图 左→右 6→1 弦</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading">正在翻和弦手册…</view>
+    <view wx:elif="{{error}}" class="empty">
+      <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+      <view class="e-t">和弦库没能加载出来</view>
+      <view>{{error}}</view>
+    </view>
+    <view wx:elif="{{!items.length}}" class="empty">
+      <view class="e-ic"><xp-icon name="chord" color="ink3" size="52" /></view>
+      <view class="e-t">没有找到相关和弦</view>
+      <view>试试切换根音与类型，或搜索 C、Am、Cadd9 等</view>
+    </view>
+    <view class="cgrid" wx:else>
+      <view class="ccard" wx:for="{{items}}" wx:key="id" data-id="{{item.id}}" bindtap="goChord" hover-class="tap-dim">
+        <chord-diagram voicing="{{item.voicing}}" size="116" />
+        <text class="cc-name">{{item.name}}</text>
+        <text class="cc-type">{{item.qualityLabel}}</text>
+      </view>
+    </view>
+  </view>
+</view>

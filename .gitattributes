@@ -1,0 +1,9 @@
+# 统一换行符：Linux 服务器部署脚本 / Dockerfile / Caddyfile 必须保持 LF
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary

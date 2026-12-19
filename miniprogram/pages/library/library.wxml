@@ -1,0 +1,65 @@
+<view class="tab-page">
+  <nav-bar title="曲库" />
+
+  <view class="page-pad">
+    <view class="search-pill" bindtap="goSearch">
+      <xp-icon name="search" color="ink3" size="34" />
+      <text class="ph">搜索曲谱、歌手或和弦</text>
+    </view>
+
+    <scroll-view scroll-x class="hscroll cat-row" enhanced show-scrollbar="{{false}}">
+      <view class="hscroll-in">
+        <view wx:for="{{cats}}" wx:key="*this" class="chip {{cat === item ? 'on' : ''}}" data-cat="{{item}}" bindtap="onCat">{{item}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="flt-row">
+      <picker mode="selector" range="{{diffOpts}}" value="{{diffIdx}}" bindchange="onDiff">
+        <view class="flt {{diffIdx > 0 ? 'on' : ''}}"><text>{{diffOpts[diffIdx]}}</text><xp-icon name="down" color="ink3" size="20" /></view>
+      </picker>
+      <picker mode="selector" range="{{keyOpts}}" value="{{keyIdx}}" bindchange="onKey">
+        <view class="flt {{keyIdx > 0 ? 'on' : ''}}"><text>{{keyOpts[keyIdx]}}</text><xp-icon name="down" color="ink3" size="20" /></view>
+      </picker>
+      <picker mode="selector" range="{{capoOpts}}" value="{{capoIdx}}" bindchange="onCapo">
+        <view class="flt {{capoIdx > 0 ? 'on' : ''}}"><text>{{capoOpts[capoIdx]}}</text><xp-icon name="down" color="ink3" size="20" /></view>
+      </picker>
+      <picker mode="selector" range="{{sortOpts}}" value="{{sortIdx}}" bindchange="onSort">
+        <view class="flt sort"><xp-icon name="down" color="ink3" size="20" /><text>{{sortOpts[sortIdx]}}</text></view>
+      </picker>
+    </view>
+
+    <view class="count-row">
+      <text>共 {{total}} 首</text>
+      <text wx:if="{{cat !== '全部'}}" class="clear" bindtap="onCat" data-cat="全部">清空分类</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="loading">正在翻谱…</view>
+
+    <view wx:elif="{{error}}" class="empty">
+      <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+      <view class="e-t">加载失败</view>
+      <view>{{error}}</view>
+    </view>
+
+    <view wx:elif="{{!items.length}}" class="empty">
+      <view class="e-ic"><xp-icon name="music" color="ink3" size="52" /></view>
+      <view class="e-t">这个筛选下还没有曲谱</view>
+      <view>换个条件，或者去求谱墙许个愿</view>
+    </view>
+
+    <view class="slist" wx:else>
+      <song-card class="sc-item" wx:for="{{items}}" wx:key="id" song="{{item}}" variant="list" bind:select="onSongSelect" bind:fav="onFav" />
+    </view>
+    <view wx:if="{{loadingMore}}" class="loading">加载中…</view>
+    <view wx:if="{{!hasMore && items.length > 4}}" class="loading">— 已经到底啦 —</view>
+
+    <view class="req-strip" bindtap="goRequests" hover-class="tap-dim">
+      <view class="rs-ic"><xp-icon name="music" color="gold" size="32" /></view>
+      <view class="rs-tx">
+        <text class="rs-t">没找到想要的谱？</text>
+        <text class="rs-s">去求谱墙发个悬赏，谱友帮你扒谱</text>
+      </view>
+      <view class="rs-go"><text>去求谱</text><xp-icon name="right" color="gold" size="22" /></view>
+    </view>
+  </view>
+</view>

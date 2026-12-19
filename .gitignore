@@ -1,0 +1,29 @@
+# deps
+node_modules/
+server/node_modules/
+miniprogram/miniprogram_npm/
+
+# runtime data & secrets（绝不入库）
+server/.env
+server/.data/
+server/uploads/*
+!server/uploads/.gitkeep
+deploy/.env
+*.log
+
+# local tooling / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.history/
+
+# WeChat DevTools 本机私有配置（含本机调试设置）
+project.private.config.json
+project.private.config.json.*
+miniprogram/project.private.config.json
+
+# WorkBuddy 工作区数据 & 导出物
+.workbuddy/
+*.miora
+searched-images/

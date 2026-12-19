@@ -1,0 +1,119 @@
+<view class="rq-page">
+  <nav-bar title="求谱墙" back="{{true}}" />
+
+  <view class="page-pad">
+    <view class="rq-head">
+      <view class="hl">
+        <view class="h2 serif">求谱墙</view>
+        <view class="hp">找不到的谱，发个悬赏让谱友帮你扒</view>
+      </view>
+      <view class="rq-post" bindtap="openPub" hover-class="tap-dim"><xp-icon name="plus" color="white" size="26" /><text>发布求谱</text></view>
+    </view>
+
+    <view class="rq-banner">
+      <view class="tx">
+        <text class="bt">悬赏谱豆，最快 24 小时出谱</text>
+        <text class="bs">已完成 {{stats.done || 0}} 个求谱 · 还有 {{stats.wait || 0}} 个待接单</text>
+      </view>
+      <view class="bean"><text class="bn">{{beans}}</text><text class="bl">我的谱豆</text></view>
+    </view>
+
+    <scroll-view scroll-x class="hscroll filters" enhanced show-scrollbar="{{false}}">
+      <view class="hscroll-in">
+        <view wx:for="{{filters}}" wx:key="key" class="chip {{status === item.key ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onFilter">{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{loading}}" class="loading">正在刷新求谱墙…</view>
+    <view wx:elif="{{error}}" class="empty">
+      <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+      <view class="e-t">求谱墙没能加载出来</view>
+      <view>{{error}}</view>
+    </view>
+    <view wx:elif="{{!items.length}}" class="empty">
+      <view class="e-ic"><xp-icon name="music" color="ink3" size="52" /></view>
+      <view class="e-t">这个分类下还没有求谱</view>
+      <view>来发布第一个悬赏，让谱友帮你扒谱</view>
+    </view>
+
+    <view class="rq-list" wx:else>
+      <view class="rq-card" wx:for="{{items}}" wx:key="id">
+        <view class="rq-top">
+          <view class="cover cv-{{item.coverKey || 'yq'}} rq-cover"><text class="serif" style="font-size:40rpx">{{item.coverChar || item.title[0]}}</text></view>
+          <view class="rq-ti">
+            <text class="b">{{item.title}}</text>
+            <text class="s">{{item.artist}} · 求{{item.type}}</text>
+          </view>
+          <text class="st st-{{item.status}}">{{item.statusText}}</text>
+        </view>
+        <view class="rq-tags">
+          <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this">{{tg}}</text>
+        </view>
+        <view class="rq-foot">
+          <view class="rq-user">
+            <view class="udot u{{index % 4}}">{{item.authorChar}}</view>
+            <text class="ut">{{item.createdText}}</text>
+          </view>
+          <text class="reward">{{item.rewardBeans}}<text class="unit"> 谱豆</text></text>
+          <view class="rq-btn kind-{{item.mainKind}}" data-idx="{{index}}" bindtap="onMain" hover-class="tap-dim">{{item.mainText}}</view>
+        </view>
+      </view>
+    </view>
+    <view style="height:60rpx"></view>
+  </view>
+
+  <!-- 发布求谱弹层 -->
+  <block wx:if="{{showPub}}">
+    <view class="pop-mask" bindtap="closePub" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">发布求谱</text>
+        <view class="pop-x" bindtap="closePub"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+
+      <view class="pub-row">
+        <view class="pub-fld"><text class="field-label">想求的曲名</text><input class="fbox input" placeholder="如：夜曲" placeholder-class="in-ph" value="{{fTitle}}" maxlength="40" bindinput="onFTitle" /></view>
+        <view class="pub-fld"><text class="field-label">歌手</text><input class="fbox input" placeholder="如：周杰伦" placeholder-class="in-ph" value="{{fArtist}}" maxlength="30" bindinput="onFArtist" /></view>
+      </view>
+
+      <view class="pub-line">
+        <text class="field-label pub-lab">谱面类型</text>
+        <view class="chips">
+          <view wx:for="{{types}}" wx:key="*this" class="chip sm {{typeIdx === index ? 'brand' : ''}}" data-idx="{{index}}" bindtap="onType">{{item}}</view>
+        </view>
+      </view>
+
+      <view class="pub-row">
+        <view class="pub-fld">
+          <text class="field-label">调式（可选）</text>
+          <picker mode="selector" range="{{keys}}" value="{{keyIdx}}" bindchange="onKey"><view class="fbox"><text class="val">{{keys[keyIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view></picker>
+        </view>
+        <view class="pub-fld">
+          <text class="field-label">变调夹（可选）</text>
+          <picker mode="selector" range="{{capos}}" value="{{capoIdx}}" bindchange="onCapo"><view class="fbox"><text class="val">{{capos[capoIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view></picker>
+        </view>
+      </view>
+
+      <view class="pub-line">
+        <text class="field-label pub-lab">期望期限</text>
+        <view class="chips">
+          <view wx:for="{{days}}" wx:key="*this" class="chip sm {{dayIdx === index ? 'brand' : ''}}" data-idx="{{index}}" bindtap="onDay">{{item}} 天内</view>
+        </view>
+      </view>
+
+      <view class="pub-reward">
+        <text class="field-label">悬赏谱豆（10–5000）</text>
+        <view class="reward-row">
+          <input class="fbox input reward-input" type="number" value="{{fReward}}" maxlength="4" bindinput="onFReward" />
+          <view class="chips">
+            <view wx:for="{{rewards}}" wx:key="*this" class="chip sm {{rewardIdx === index ? 'brand' : ''}}" data-idx="{{index}}" bindtap="onPickReward">{{item}}</view>
+          </view>
+        </view>
+        <text class="pub-tip">发布后立即冻结 {{fReward || 0}} 谱豆，接谱人交付后支付给对方；当前余额 {{beans}} 谱豆。</text>
+      </view>
+
+      <view class="p-btn {{publishing ? 'disabled' : ''}}" bindtap="submitPub">{{publishing ? '发布中…' : '发布求谱（悬赏 ' + (fReward || 0) + ' 谱豆）'}}</view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,13 @@
+<view class="nb" style="padding-top:{{statusBarHeight}}px">
+  <view class="nb-in" style="height:{{navHeight}}px;padding-right:{{capsuleW}}px">
+    <view wx:if="{{back}}" class="nb-back" bindtap="goBack" hover-class="nb-hover">
+      <xp-icon name="back" color="ink" size="42" />
+    </view>
+    <view wx:if="{{brand}}" class="nb-brand">
+      <brand-logo size="54" />
+      <text class="nb-brand-t serif">弦谱</text>
+    </view>
+    <text wx:elif="{{title}}" class="nb-title">{{title}}</text>
+    <view class="nb-slot"><slot /></view>
+  </view>
+</view>

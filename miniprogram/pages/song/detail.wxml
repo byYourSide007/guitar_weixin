@@ -1,0 +1,157 @@
+<view class="detail-page bar-page">
+  <nav-bar title="曲谱详情" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在打开曲谱…</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+    <view class="e-t">曲谱没能加载出来</view>
+    <view>{{error}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <!-- 头部 -->
+      <view class="d-hero">
+        <view class="cover cv-{{song.coverKey}} d-cover"><text class="d-cover-t">{{song.coverChar}}</text></view>
+        <view class="d-info">
+          <view class="d-title serif">{{song.title}}</view>
+          <view class="d-sub">{{song.artist}}{{song.album ? ' · ' + song.album : ''}}</view>
+          <view class="tags d-tags">
+            <text class="tag hot">{{song.type}}</text>
+            <text class="tag">{{isOwner ? '我上传的' : '官方制谱'}}</text>
+            <text class="tag">{{song.keyName}}调</text>
+          </view>
+          <view class="d-rate">
+            <xp-icon name="star-fill" color="gold" size="24" />
+            <text class="d-rate-v">{{song.rating}}</text>
+            <text class="d-rate-dot">·</text>
+            <text>{{song.favText}} 人收藏</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 元信息 -->
+      <view class="mgrid">
+        <view class="mtile"><text class="mt-l">调式</text><text class="mt-v">{{song.keyName}} 调</text></view>
+        <view class="mtile"><text class="mt-l">变调夹</text><text class="mt-v">{{song.capo}} 品</text></view>
+        <view class="mtile"><text class="mt-l">难度</text><text class="mt-v">{{song.difficultyText}}</text></view>
+        <view class="mtile"><text class="mt-l">速度</text><text class="mt-v">{{song.bpm || '—'}} BPM</text></view>
+        <view class="mtile"><text class="mt-l">拍号</text><text class="mt-v">{{song.timeSignature}}</text></view>
+        <view class="mtile"><text class="mt-l">页数</text><text class="mt-v">{{song.pageCount}} 页</text></view>
+      </view>
+
+      <!-- 和弦进行 -->
+      <view class="card d-prog" wx:if="{{progression.length}}">
+        <view class="d-prog-head">
+          <text class="b">和弦进行</text>
+          <text class="s">原调 {{song.keyName}} · 可在预览中移调</text>
+        </view>
+        <view class="cd-row">
+          <view class="cd" wx:for="{{progression}}" wx:key="name">
+            <chord-diagram voicing="{{item.voicing}}" size="82" />
+            <text class="cd-name">{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 谱面预览 -->
+      <view class="d-pv" wx:if="{{preview}}" bindtap="goPreview" hover-class="tap-dim">
+        <view class="d-pv-head">
+          <text class="b serif">{{song.title}}</text>
+          <text class="s">{{preview.name}} · Key {{song.keyName}} · Capo {{song.capo}}</text>
+        </view>
+        <view class="cd-row small" wx:if="{{preview.chords.length}}">
+          <view class="cd" wx:for="{{preview.chords}}" wx:key="name">
+            <chord-diagram voicing="{{item.voicing}}" size="54" wx:if="{{item.voicing}}" />
+            <text class="cd-name">{{item.name}}</text>
+          </view>
+        </view>
+        <view class="pv-lyrics">
+          <view class="lrc" wx:for="{{preview.lyrics}}" wx:key="index" wx:for-item="ln">
+            <view class="seg" wx:for="{{ln.segs}}" wx:key="index" wx:for-item="sg">
+              <text class="seg-ch">{{sg.chord}}</text>
+              <text class="seg-tx">{{sg.text}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="d-pv-mask">
+          <view class="d-pv-btn"><text>查看完整曲谱 · 共 {{song.pageCount}} 页</text><xp-icon name="right" color="white" size="24" /></view>
+        </view>
+      </view>
+
+      <view class="d-note">制谱：{{isOwner ? '我' : '弦谱官方'}} · 更新于 {{updatedText}} · 谱面为版式示意</view>
+    </view>
+
+    <!-- 底部操作栏 -->
+    <view class="detail-bar">
+      <view class="db-act {{isFavorited ? 'on' : ''}}" bindtap="openFav" hover-class="tap-dim">
+        <xp-icon name="{{isFavorited ? 'star-fill' : 'star'}}" color="{{isFavorited ? 'brand' : 'ink'}}" size="42" />
+        <text>{{isFavorited ? '已收藏' : '收藏'}}</text>
+      </view>
+      <view class="db-act" bindtap="openShelf" hover-class="tap-dim">
+        <xp-icon name="book" color="ink" size="42" />
+        <text>加谱夹</text>
+      </view>
+      <view class="db-main" bindtap="goPreview" hover-class="tap-dim">
+        <text>打开曲谱</text>
+        <xp-icon name="right" color="white" size="30" />
+      </view>
+    </view>
+  </block>
+
+  <!-- 收藏到收藏夹弹层（S14） -->
+  <block wx:if="{{showFavPop}}">
+    <view class="pop-mask" bindtap="closeFav" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">收藏到收藏夹</text>
+        <view class="pop-x" bindtap="closeFav"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+      <view class="fs-song">
+        <view class="cover cv-{{song.coverKey}} fs-cover"><text style="position:relative;z-index:1">{{song.coverChar}}</text></view>
+        <view class="fs-si"><text class="b">{{song.title}}</text><text class="s">{{song.artist}} · {{song.type}} · {{song.keyName}}调</text></view>
+        <text class="fs-saved" wx:if="{{isFavorited}}">已收藏</text>
+      </view>
+      <view class="favopt" wx:for="{{popFolders}}" wx:key="id" data-idx="{{index}}" bindtap="toggleFolder">
+        <view class="ck {{item.checked ? 'on' : ''}}"><xp-icon wx:if="{{item.checked}}" name="check" color="white" size="22" /></view>
+        <text class="fo-name">{{item.name}}</text>
+        <text class="fo-cnt">{{item.count}} 首{{item.isDefault ? ' · 默认' : ''}}</text>
+      </view>
+      <view class="favopt new">
+        <view class="ck new-ck"><xp-icon name="plus" color="brand" size="22" /></view>
+        <input class="fo-input" placeholder="新建收藏夹，如「周末弹唱局」" placeholder-class="fo-ph" value="{{newFolderName}}" bindinput="onNewFolderInput" maxlength="20" />
+        <text class="fo-new" wx:if="{{newFolderName}}">新建</text>
+      </view>
+      <view class="p-btn {{favSubmitting ? 'disabled' : ''}}" bindtap="submitFav">完成（已选 {{favCheckedCount}} 个）</view>
+    </view>
+  </block>
+
+  <!-- 加入谱夹弹层 -->
+  <block wx:if="{{showShelfPop}}">
+    <view class="pop-mask" bindtap="closeShelf" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">加入我的谱夹</text>
+        <view class="pop-x" bindtap="closeShelf"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+      <view class="fs-song">
+        <view class="cover cv-{{song.coverKey}} fs-cover"><text style="position:relative;z-index:1">{{song.coverChar}}</text></view>
+        <view class="fs-si"><text class="b">{{song.title}}</text><text class="s">谱夹用于长期存谱，可随时在「我的谱夹」查看</text></view>
+      </view>
+      <view class="favopt" wx:for="{{popShelves}}" wx:key="id" data-idx="{{index}}" bindtap="toggleShelf">
+        <view class="ck {{item.checked ? 'on' : ''}}"><xp-icon wx:if="{{item.checked}}" name="check" color="white" size="22" /></view>
+        <text class="fo-name">{{item.name}}</text>
+        <text class="fo-cnt">{{item.count}} 首</text>
+      </view>
+      <view class="favopt new">
+        <view class="ck new-ck"><xp-icon name="plus" color="brand" size="22" /></view>
+        <input class="fo-input" placeholder="新建谱夹，如「指弹挑战」" placeholder-class="fo-ph" value="{{newShelfName}}" bindinput="onNewShelfInput" maxlength="20" />
+        <text class="fo-new" wx:if="{{newShelfName}}">新建</text>
+      </view>
+      <view class="p-btn {{shelfSubmitting ? 'disabled' : ''}}" bindtap="submitShelf">完成（已选 {{shelfCheckedCount}} 个）</view>
+    </view>
+  </block>
+</view>

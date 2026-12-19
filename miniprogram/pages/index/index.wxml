@@ -1,0 +1,82 @@
+<view class="tab-page">
+  <nav-bar brand="{{true}}" />
+
+  <view class="page-pad" wx:if="{{loading}}">
+    <view class="loading">正在翻开曲谱…</view>
+  </view>
+
+  <view class="page-pad" wx:elif="{{error}}">
+    <view class="empty">
+      <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+      <view class="e-t">内容没能加载出来</view>
+      <view>{{error}}</view>
+      <view class="retry" bindtap="load">重新加载</view>
+    </view>
+  </view>
+
+  <view class="page-pad" wx:else>
+    <!-- 搜索 -->
+    <view class="search-pill" bindtap="goSearch">
+      <xp-icon name="search" color="ink3" size="34" />
+      <text class="ph">搜索歌名 / 歌手 / 和弦</text>
+      <view class="go">搜索</view>
+    </view>
+
+    <!-- 分类 -->
+    <scroll-view scroll-x class="hscroll cat-row" enhanced show-scrollbar="{{false}}">
+      <view class="hscroll-in">
+        <view wx:for="{{cats}}" wx:key="*this" class="chip {{activeCat === index ? 'on' : ''}}" data-idx="{{index}}" bindtap="onChip">{{item}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 本周热门大卡 -->
+    <view class="hero-card" wx:if="{{hero}}" bindtap="goHero" hover-class="tap-dim">
+      <view class="hero-txt">
+        <text class="hero-tag">{{hero.config.tag || '本周热门弹唱'}}</text>
+        <view class="hero-title serif">{{hero.song.title}}</view>
+        <view class="hero-sub">{{hero.song.artist}} · {{hero.song.keyName}}调 · 变调夹 {{hero.song.capo}}品 · {{hero.song.difficultyText}}</view>
+        <view class="hero-chords">
+          <text wx:for="{{hero.chords}}" wx:key="name">{{item.name}}</text>
+        </view>
+        <view class="hero-btn">{{hero.config.cta || '打开曲谱'}}<xp-icon name="right" color="brandd" size="24" /></view>
+      </view>
+      <view class="hero-disc"><text class="serif hero-disc-t">{{hero.song.coverChar}}</text></view>
+      <view class="hero-badge"><xp-icon name="star-fill" color="gold" size="20" /><text>{{hero.badgeText}} 人收藏</text></view>
+    </view>
+
+    <!-- 为你推荐 -->
+    <block wx:if="{{recSongs.length}}">
+      <view class="sec-head">
+        <view class="t">{{recTitle || '为你推荐'}}</view>
+        <view class="more" bindtap="onShuffle"><text>换一批</text><xp-icon name="right" color="ink3" size="24" /></view>
+      </view>
+      <view class="stack">
+        <song-card class="sc-item" wx:for="{{shownRec}}" wx:key="id" song="{{item}}" variant="compact" bind:select="onSongSelect" bind:fav="onFav" />
+      </view>
+    </block>
+
+    <!-- 和弦速查 -->
+    <block wx:if="{{quick && quick.chords.length}}">
+      <view class="sec-head">
+        <view class="t">和弦速查</view>
+        <view class="more" bindtap="goQuickAll"><text>全部和弦</text><xp-icon name="right" color="ink3" size="24" /></view>
+      </view>
+      <view class="chord-row">
+        <view class="cq" wx:for="{{quick.chords}}" wx:key="id" data-id="{{item.id}}" bindtap="goChord" hover-class="tap-dim">
+          <chord-diagram voicing="{{item.voicing}}" size="72" />
+          <text class="cq-name">{{item.name}}</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- 求谱墙入口 -->
+    <view class="req-strip" wx:if="{{strip}}" bindtap="goRequests" hover-class="tap-dim">
+      <view class="rs-ic"><xp-icon name="music" color="gold" size="32" /></view>
+      <view class="rs-tx">
+        <text class="rs-t">{{strip.title || '没找到想要的谱？'}}</text>
+        <text class="rs-s">{{strip.subtitle || '去求谱墙发个悬赏，谱友帮你扒谱'}}</text>
+      </view>
+      <view class="rs-go"><text>{{strip.config.actionText || '去求谱'}}</text><xp-icon name="right" color="gold" size="22" /></view>
+    </view>
+  </view>
+</view>

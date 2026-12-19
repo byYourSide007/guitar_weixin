@@ -1,0 +1,213 @@
+<view class="pv {{settings.eyeCare ? 'eye' : ''}}">
+  <nav-bar title="{{song.title || '曲谱预览'}}" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在展开谱面…</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
+    <view class="e-t">谱面没能加载出来</view>
+    <view>{{error}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <!-- 顶部状态条 -->
+      <view class="pv-top">
+        <text class="pv-chip">原调 <text class="b">{{song.keyName}}</text></text>
+        <text class="pv-chip hl-chip" wx:if="{{settings.keyShift > 0}}">选调 <text class="b">{{keyLabel}}</text></text>
+        <text class="pv-chip">变调夹 <text class="b">{{capoLabel}} 品</text></text>
+        <text class="pv-chip">{{song.timeSignature}}</text>
+        <text class="pv-page">{{pageText}}</text>
+      </view>
+
+      <!-- 图片谱 -->
+      <block wx:if="{{pageUrls.length && !isPdf}}">
+        <view class="pv-pages-tip" wx:if="{{!viewSections.length}}">这是一份{{song.sourceType === 'image' ? '图片谱' : '文件谱'}} · 左右滑动翻页，点按图片可双指缩放查看原图</view>
+        <swiper class="page-swiper" indicator-dots indicator-color="rgba(31,27,24,.18)" indicator-active-color="#E4574F" bindchange="onSwiper">
+          <swiper-item wx:for="{{pageUrls}}" wx:key="index">
+            <image class="page-img" src="{{item}}" mode="widthFix" data-src="{{item}}" bindtap="previewImage" />
+          </swiper-item>
+        </swiper>
+      </block>
+      <view class="pdf-card card" wx:if="{{isPdf}}">
+        <xp-icon name="file" color="brand" size="64" />
+        <view class="pdf-t">PDF 谱面文件</view>
+        <view class="pdf-s">小程序内直接打开查看，支持转发与保存</view>
+        <view class="btn-soft pdf-btn" bindtap="openPdf">打开 PDF</view>
+      </view>
+
+      <!-- 结构化电子谱 -->
+      <view class="sheet" wx:if="{{viewSections.length}}">
+        <view class="score-head">
+          <text class="sh-title serif">{{song.title}}</text>
+          <text class="sh-meta">{{song.artist}} · {{song.type}} · Key {{keyLabel}} · Capo {{capoLabel}} · ♩={{song.bpm || '—'}}</text>
+        </view>
+
+        <block wx:for="{{viewSections}}" wx:key="id" wx:for-item="sec">
+          <view class="sec-tag {{sec.highlight ? 'dark' : ''}}">{{sec.name}}</view>
+          <view class="hl {{sec.highlight ? 'on' : ''}}">
+            <view class="cd-row" wx:if="{{settings.showChords && sec.chords.length}}">
+              <view class="cd" wx:for="{{sec.chords}}" wx:key="index" wx:for-item="c">
+                <chord-diagram wx:if="{{c.voicing}}" voicing="{{c.voicing}}" size="{{diagSize}}" />
+                <view wx:else class="cd-novoid" style="width:{{diagSize}}rpx;height:{{diagSize * 1.24}}rpx"></view>
+                <text class="cd-name">{{c.name}}</text>
+              </view>
+            </view>
+
+            <block wx:for="{{sec.blocks}}" wx:key="index" wx:for-item="blk">
+              <!-- 歌词行：和弦名在歌词上方 -->
+              <view class="lrc" wx:if="{{blk.type === 'lyric'}}">
+                <view class="seg" wx:for="{{blk.segs}}" wx:key="index" wx:for-item="sg">
+                  <text class="seg-ch">{{sg.chord}}</text>
+                  <text class="seg-tx">{{sg.text}}</text>
+                </view>
+              </view>
+              <view class="tabbox" wx:if="{{blk.type === 'tab'}}" style="height:{{tabH}}rpx">
+                <view class="tline" wx:for="{{tabLines}}" wx:key="*this" style="top:{{item}}rpx"></view>
+                <text class="tcell" wx:for="{{blk.cells}}" wx:key="index" style="left:{{item.left}}%;top:{{item.top}}rpx;font-size:{{tabFont}}rpx">{{item.fret}}</text>
+              </view>
+            </block>
+          </view>
+        </block>
+        <view class="sheet-foot">谱面为版式示意 · 点工具条「变调」可移调 / 调字号 / 改自动滚动速度</view>
+      </view>
+
+      <view wx:if="{{noContent}}" class="empty">
+        <view class="e-ic"><xp-icon name="file" color="ink3" size="52" /></view>
+        <view class="e-t">这份谱还没有可显示的谱面</view>
+        <view>图片谱请稍候 OCR 解析，或回到详情页重新导入</view>
+      </view>
+      <view class="pv-space"></view>
+    </view>
+
+    <!-- 悬浮工具条 -->
+    <view class="pv-toolbar">
+      <view class="pt-fav" bindtap="openFav" hover-class="tap-dim">
+        <xp-icon name="{{isFavorited ? 'star-fill' : 'star'}}" color="{{isFavorited ? 'red' : 'white'}}" size="38" />
+      </view>
+      <view class="pt-div"></view>
+      <view class="pt-txt" data-d="-1" bindtap="changeFont" hover-class="tap-dim">A−</view>
+      <view class="pt-txt" data-d="1" bindtap="changeFont" hover-class="tap-dim">A+</view>
+      <view class="pt-div"></view>
+      <view class="pt-key" bindtap="openSettings" hover-class="tap-dim">变调 <text class="b">{{keyLabel}}</text></view>
+      <view class="pt-div"></view>
+      <view class="pt-play {{scrolling ? 'on' : ''}}" bindtap="toggleScroll" hover-class="tap-dim">
+        <xp-icon name="{{scrolling ? 'close' : 'play-fill'}}" color="red" size="28" />
+        <text class="pl-tx">{{scrollLabel}}</text>
+      </view>
+      <view class="pt-ico" bindtap="openSettings" hover-class="tap-dim">
+        <xp-icon name="sliders" color="white" size="38" />
+      </view>
+    </view>
+  </block>
+
+  <!-- 预览设置弹层（S07） -->
+  <block wx:if="{{showSettings}}">
+    <view class="pop-mask" bindtap="closeSettings" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">预览设置</text>
+        <view class="pop-x" bindtap="closeSettings"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+
+      <view class="set-block">
+        <view class="set-label"><text>移调（选调）</text><text class="sl">当前选调 <text class="hl-t">{{keyLabel}}</text>{{settings.keyShift > 0 ? '（原调 ' + song.keyName + ' +' + settings.keyShift + '）' : '（原调）'}}</text></view>
+        <scroll-view scroll-x class="hscroll" enhanced show-scrollbar="{{false}}">
+          <view class="hscroll-in opt-row">
+            <view wx:for="{{keyOpts}}" wx:key="shift" class="opt {{settings.keyShift === item.shift ? 'on' : ''}}" data-v="{{item.shift}}" bindtap="onKeyShift">{{item.label}}</view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="set-block">
+        <view class="set-label"><text>变调夹</text><text class="sl">实际发声 <text class="hl-t">{{keyLabel}}</text> · 选调 {{keyLabel}} + Capo {{capoLabel}}</text></view>
+        <scroll-view scroll-x class="hscroll" enhanced show-scrollbar="{{false}}">
+          <view class="hscroll-in opt-row">
+            <view wx:for="{{capoOpts}}" wx:key="label" class="opt {{(item.v === null && settings.capoOverride === null) || item.v === settings.capoOverride ? 'on' : ''}}" data-v="{{item.v === null ? '' : item.v}}" bindtap="onCapo">{{item.label}}</view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="set-block">
+        <view class="set-label"><text>谱面字号</text><text class="sl">{{fontPct === 100 ? '标准' : '当前'}} <text class="hl-t">{{fontPct}}%</text></text></view>
+        <view class="slide-row">
+          <text>A−</text>
+          <slider class="slider" min="0.85" max="1.4" step="0.05" value="{{settings.fontScale}}" activeColor="#E4574F" backgroundColor="#EFE6DB" block-size="20" block-color="#FFFFFF" bindchanging="onFontSlide" bindchange="onFontSlide" />
+          <text>A+</text>
+        </view>
+      </view>
+
+      <view class="set-block">
+        <view class="set-label"><text>自动滚动速度</text><text class="sl"><text class="hl-t">{{settings.scrollSpeed}} 档</text></text></view>
+        <view class="slide-row">
+          <text>慢</text>
+          <slider class="slider" min="1" max="5" step="1" value="{{settings.scrollSpeed}}" activeColor="#E4574F" backgroundColor="#EFE6DB" block-size="20" block-color="#FFFFFF" bindchange="onSpeedSlide" />
+          <text>快</text>
+        </view>
+      </view>
+
+      <view class="toggles">
+        <view class="trow"><text>显示和弦指法图<text class="sub">在每段歌词上方显示</text></text><view class="sw {{settings.showChords ? 'on' : ''}}" data-k="showChords" bindtap="onToggle"></view></view>
+        <view class="trow"><text>护眼模式<text class="sub">暖黄纸面 · 降低蓝光</text></text><view class="sw {{settings.eyeCare ? 'on' : ''}}" data-k="eyeCare" bindtap="onToggle"></view></view>
+        <view class="trow"><text>滚动时常亮不锁屏</text><view class="sw {{settings.keepAwake ? 'on' : ''}}" data-k="keepAwake" bindtap="onToggle"></view></view>
+      </view>
+
+      <view class="pop-foot">
+        <view class="btn-reset" bindtap="onResetSettings">重置</view>
+        <view class="p-btn flex1" bindtap="closeSettings">完成</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 收藏到收藏夹弹层（S14） -->
+  <block wx:if="{{showFavPop}}">
+    <view class="pop-mask" bindtap="closeFav" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">收藏到收藏夹</text>
+        <view class="pop-x" bindtap="closeFav"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+      <view class="fs-song">
+        <view class="cover cv-{{song.coverKey}} fs-cover"><text style="position:relative;z-index:1">{{song.coverChar}}</text></view>
+        <view class="fs-si"><text class="b">{{song.title}}</text><text class="s">{{song.artist}} · {{song.type}} · {{song.keyName}}调</text></view>
+        <text class="fs-saved" wx:if="{{isFavorited}}">已收藏</text>
+      </view>
+      <view class="favopt" wx:for="{{popFolders}}" wx:key="id" data-idx="{{index}}" bindtap="toggleFolder">
+        <view class="ck {{item.checked ? 'on' : ''}}"><xp-icon wx:if="{{item.checked}}" name="check" color="white" size="22" /></view>
+        <text class="fo-name">{{item.name}}</text>
+        <text class="fo-cnt">{{item.count}} 首{{item.isDefault ? ' · 默认' : ''}}</text>
+      </view>
+      <view class="favopt new">
+        <view class="ck new-ck"><xp-icon name="plus" color="brand" size="22" /></view>
+        <input class="fo-input" placeholder="新建收藏夹，如「周末弹唱局」" placeholder-class="fo-ph" value="{{newFolderName}}" bindinput="onNewFolderInput" maxlength="20" />
+        <text class="fo-new" wx:if="{{newFolderName}}">新建</text>
+      </view>
+      <view class="p-btn {{favSubmitting ? 'disabled' : ''}}" bindtap="submitFav">完成（已选 {{favCheckedCount}} 个）</view>
+    </view>
+  </block>
+
+  <!-- 谱夹弹层 -->
+  <block wx:if="{{showShelfPop}}">
+    <view class="pop-mask" bindtap="closeShelf" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head">
+        <text class="h">加入我的谱夹</text>
+        <view class="pop-x" bindtap="closeShelf"><xp-icon name="close" color="ink2" size="28" /></view>
+      </view>
+      <view class="favopt" wx:for="{{popShelves}}" wx:key="id" data-idx="{{index}}" bindtap="toggleShelf">
+        <view class="ck {{item.checked ? 'on' : ''}}"><xp-icon wx:if="{{item.checked}}" name="check" color="white" size="22" /></view>
+        <text class="fo-name">{{item.name}}</text>
+        <text class="fo-cnt">{{item.count}} 首</text>
+      </view>
+      <view class="favopt new">
+        <view class="ck new-ck"><xp-icon name="plus" color="brand" size="22" /></view>
+        <input class="fo-input" placeholder="新建谱夹，如「指弹挑战」" placeholder-class="fo-ph" value="{{newShelfName}}" bindinput="onNewShelfInput" maxlength="20" />
+        <text class="fo-new" wx:if="{{newShelfName}}">新建</text>
+      </view>
+      <view class="p-btn {{shelfSubmitting ? 'disabled' : ''}}" bindtap="submitShelf">完成（已选 {{shelfCheckedCount}} 个）</view>
+    </view>
+  </block>
+</view>

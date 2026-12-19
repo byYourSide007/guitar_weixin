@@ -1,0 +1,17 @@
+<view class="cdw" wx:if="{{g}}">
+  <view class="cd" style="width:{{g.w}}rpx;height:{{g.h}}rpx">
+    <view class="nut" style="left:{{g.nutLeft}}rpx;top:{{g.nutTop}}rpx;width:{{g.nutW}}rpx;height:{{g.thick}}rpx;border-radius:{{g.thick}}rpx"></view>
+    <view wx:for="{{g.strings}}" wx:key="index" class="vl" style="left:{{item.left}}rpx;top:{{g.top}}rpx;width:{{g.lineW}}rpx;height:{{g.gridH}}rpx"></view>
+    <view wx:for="{{g.hlines}}" wx:key="index" class="hl" style="left:{{g.left}}rpx;top:{{item.top}}rpx;width:{{g.gridW}}rpx;height:{{g.lineW}}rpx"></view>
+    <text wx:if="{{g.baseFret > 1}}" class="base" style="left:{{g.baseLeft}}rpx;top:{{g.baseTop}}rpx;font-size:{{g.baseFont}}rpx">{{g.baseFret}}</text>
+    <block wx:for="{{g.dots}}" wx:key="index">
+      <view class="dot" style="left:{{item.left}}rpx;top:{{item.top}}rpx;width:{{g.dot}}rpx;height:{{g.dot}}rpx"></view>
+    </block>
+    <block wx:for="{{g.marks}}" wx:key="index">
+      <text wx:if="{{item.type === 'x'}}" class="mk-x" style="left:{{item.left}}rpx;top:{{item.top}}rpx;font-size:{{g.markFont}}rpx">×</text>
+      <view wx:else class="mk-o" style="left:{{item.left}}rpx;top:{{item.top}}rpx;width:{{g.markD}}rpx;height:{{g.markD}}rpx"></view>
+    </block>
+    <view wx:if="{{g.barre}}" class="barre" style="left:{{g.barre.left}}rpx;top:{{g.barre.top}}rpx;width:{{g.barre.width}}rpx;height:{{g.barre.height}}rpx"></view>
+  </view>
+  <text wx:if="{{showName}}" class="cd-name" style="color:{{nameColor}}">{{name}}</text>
+</view>

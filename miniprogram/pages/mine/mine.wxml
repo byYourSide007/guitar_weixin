@@ -1,0 +1,96 @@
+<view class="tab-page">
+  <nav-bar title="我的" />
+
+  <view wx:if="{{loading}}" class="loading">正在同步你的谱夹…</view>
+
+  <view wx:if="{{!loading && !loggedIn}}" class="page-pad">
+    <view class="guest card">
+      <brand-logo size="116" />
+      <view class="g-title serif">登录后同步你的谱夹</view>
+      <view class="g-sub">收藏夹、我的谱夹、练琴打卡都会保存在云端，换设备也不丢</view>
+      <view class="btn-primary g-btn" bindtap="onLogin">微信一键登录</view>
+      <view class="g-link" bindtap="goHome">先随便逛逛</view>
+    </view>
+  </view>
+
+  <block wx:if="{{!loading && loggedIn}}">
+    <view class="page-pad">
+      <!-- 资料卡 -->
+      <view class="prof">
+        <view class="prof-top">
+          <view class="avatar"><text class="serif">{{avatarText}}</text></view>
+          <view class="prof-id">
+            <view class="prof-name"><text class="nick">{{user.nickname}}</text><text class="lv">{{user.bio}}</text></view>
+            <text class="prof-sub">已连续打卡 {{streakDays}} 天 · 谱豆 {{beans}}</text>
+          </view>
+          <view class="chev" bindtap="settingsAction"><xp-icon name="right" color="soft" size="30" /></view>
+        </view>
+        <view class="pstats">
+          <view class="pstat" bindtap="goFavorites"><text class="v">{{stats.favoriteSongs}}</text><text class="l">收藏曲谱</text></view>
+          <view class="pstat" bindtap="goShelf"><text class="v">{{stats.shelfSongs}}</text><text class="l">我的谱夹</text></view>
+          <view class="pstat"><text class="v">{{totalHoursText}}</text><text class="l">累计练习</text></view>
+        </view>
+      </view>
+
+      <!-- 本周练习 -->
+      <view class="prac">
+        <view class="prac-h">
+          <view class="pl">
+            <text class="b">本周练习</text>
+            <view class="flame"><xp-icon name="flame" color="goldd" size="22" /><text>连续 {{streakDays}} 天</text></view>
+          </view>
+          <text class="ps">{{weekText}}</text>
+        </view>
+        <view class="bars">
+          <view class="bar {{item.isToday ? 'now' : ''}} {{item.zero ? 'zero' : ''}}" wx:for="{{bars}}" wx:key="label">
+            <view class="bcol" style="height:{{item.height}}rpx"></view>
+            <text class="bl">{{item.label}}</text>
+          </view>
+        </view>
+        <view class="prac-foot">
+          <text class="pf-t">{{todayText}}</text>
+          <view class="pf-btn {{checking ? 'disabled' : ''}}" bindtap="checkIn">+10 分钟打卡</view>
+        </view>
+      </view>
+
+      <!-- 功能入口 -->
+      <view class="menu">
+        <view class="mrow" bindtap="goFavorites" hover-class="tap-dim">
+          <view class="mic red"><xp-icon name="star" color="brand" size="30" /></view>
+          <text class="ml">我的收藏夹</text>
+          <text class="cnt">{{stats.folderCount}} 个 · {{stats.favoriteSongs}} 首</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+        <view class="mrow" bindtap="goShelf" hover-class="tap-dim">
+          <view class="mic wood"><xp-icon name="book" color="wood" size="30" /></view>
+          <text class="ml">我的谱夹</text>
+          <text class="cnt">{{stats.shelfSongs}} 首</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+        <view class="mrow" bindtap="goShelf" hover-class="tap-dim">
+          <view class="mic green"><xp-icon name="upload" color="green" size="30" /></view>
+          <text class="ml">我上传的曲谱</text>
+          <text class="cnt">{{stats.uploadedSongs}} 首</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+        <view class="mrow" bindtap="goRequests" hover-class="tap-dim">
+          <view class="mic blue"><xp-icon name="music" color="blue" size="30" /></view>
+          <text class="ml">我的求谱</text>
+          <text class="cnt">{{stats.requestCount}} 条</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+        <view class="mrow" bindtap="settingsAction" hover-class="tap-dim">
+          <view class="mic gray"><xp-icon name="sliders" color="ink2" size="30" /></view>
+          <text class="ml">设置与同步</text>
+          <text class="cnt">已同步</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+        <view class="mrow" bindtap="showHelp" hover-class="tap-dim">
+          <view class="mic gray"><xp-icon name="edit" color="ink2" size="30" /></view>
+          <text class="ml">帮助与反馈</text>
+          <xp-icon name="right" color="soft" size="28" />
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

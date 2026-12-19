@@ -1,0 +1,15 @@
+.shelf-detail { min-height: 100vh; }
+.tap-dim { opacity: .86; }
+.col-head { display: flex; align-items: baseline; justify-content: space-between; padding-top: 6rpx; }
+.col-head .t { font-size: 25rpx; font-weight: 600; color: #5E564E; }
+.col-head .hint { font-size: 19rpx; color: #9C9286; }
+.row {
+  display: flex; align-items: center; padding: 18rpx 20rpx; background: #fff; border: 1rpx solid #EEE6DC;
+  border-radius: 28rpx; margin-top: 16rpx;
+}
+.idx { width: 34rpx; font-family: "Songti SC", "SimSun", serif; font-weight: 700; font-size: 28rpx; color: #E2B6B1; text-align: center; flex-shrink: 0; }
+.r-cover { width: 88rpx; height: 88rpx; border-radius: 22rpx; font-size: 36rpx; margin-left: 8rpx; position: relative; }
+.ci { flex: 1; min-width: 0; margin-left: 18rpx; }
+.ci .b { display: block; font-size: 27rpx; font-weight: 700; }
+.ci .tags { margin-top: 8rpx; }
+.out { font-size: 21rpx; color: #9C9286; padding: 10rpx 4rpx 10rpx 20rpx; flex-shrink: 0; }

@@ -1,0 +1,39 @@
+.search-page { min-height: 100vh; padding-bottom: 60rpx; }
+.sbox {
+  flex: 1; height: 68rpx; border-radius: 34rpx; border: 3rpx solid #E4574F; background: #fff;
+  display: flex; align-items: center; padding: 0 18rpx 0 22rpx; box-shadow: 0 12rpx 26rpx -20rpx rgba(228, 87, 79, .5);
+}
+.sinput { flex: 1; height: 64rpx; font-size: 27rpx; margin-left: 10rpx; color: #1F1B18; }
+.sph { color: #B4AA9C; font-weight: 400; }
+.sclear { width: 44rpx; height: 44rpx; display: flex; align-items: center; justify-content: center; }
+.content { padding-top: 6rpx; }
+.chips.wrap { flex-wrap: wrap; }
+.chips.wrap .chip { margin-bottom: 14rpx; }
+
+.hotcard { padding: 8rpx 24rpx; }
+.hotrow { display: flex; align-items: center; height: 68rpx; border-bottom: 1rpx solid #F6F0E8; }
+.hotrow:last-child { border-bottom: none; }
+.rk { width: 36rpx; text-align: center; font-family: Menlo, Consolas, monospace; font-weight: 700; font-size: 26rpx; color: #B9AE9F; flex-shrink: 0; }
+.rk1 { color: #E4574F; }
+.rk2 { color: #EE8A3C; }
+.rk3 { color: #DFAE3C; }
+.kw { flex: 1; font-size: 26rpx; margin-left: 12rpx; letter-spacing: .3rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ht { font-size: 17rpx; font-weight: 700; color: #fff; background: #E4574F; border-radius: 8rpx; padding: 2rpx 8rpx; margin-right: 12rpx; line-height: 1.4; }
+.ht-new { background: #E7A33C; }
+.ht-up { background: #3D8F6E; }
+.cnt { font-size: 20rpx; color: #9C9286; white-space: nowrap; }
+
+.stack { display: flex; flex-direction: column; }
+.stack song-card { display: block; margin-bottom: 16rpx; }
+.cnt-inline { font-size: 22rpx; color: #9C9286; font-weight: 400; margin-left: 10rpx; }
+.cgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 16rpx; }
+.ccard {
+  background: #fff; border: 1rpx solid #EEE6DC; border-radius: 28rpx; padding: 16rpx 8rpx 14rpx;
+  display: flex; flex-direction: column; align-items: center; box-shadow: 0 16rpx 36rpx -36rpx rgba(80, 50, 20, .45);
+}
+.cc-name { font-size: 26rpx; font-weight: 700; margin-top: 6rpx; letter-spacing: .5rpx; }
+.cc-type { font-size: 18rpx; color: #9C9286; margin-top: 2rpx; }
+.tap-dim { opacity: .85; }
+.req-btn { display: inline-block; margin-top: 24rpx; padding: 16rpx 48rpx; border-radius: 40rpx; background: #E4574F; color: #fff; font-size: 26rpx; font-weight: 600; }
+
+.ic-gap { display: flex; margin-right: 10rpx; }

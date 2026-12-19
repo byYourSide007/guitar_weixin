@@ -1,0 +1,7 @@
+<view class="logo" style="width:{{size}}rpx;height:{{size}}rpx;border-radius:{{size * 0.28}}rpx">
+  <view class="s s1"></view>
+  <view class="s s2"></view>
+  <view class="s s3"></view>
+  <view class="s s4"></view>
+  <view class="hole"><view class="hole-in"></view></view>
+</view>

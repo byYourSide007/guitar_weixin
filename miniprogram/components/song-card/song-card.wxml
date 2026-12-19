@@ -1,0 +1,28 @@
+<view class="sc {{variant}}" bindtap="onTap" hover-class="sc-hover">
+  <view class="cover cv-{{song.coverKey}} sc-cover">
+    <text style="position:relative;z-index:1">{{song.coverChar}}</text>
+  </view>
+  <view class="sc-info">
+    <view class="sc-line">
+      <text class="sc-title">{{song.title}}</text>
+      <text class="sc-artist">{{song.artist}}</text>
+    </view>
+    <view class="tags sc-tags">
+      <text class="tag hot">{{song.type}}</text>
+      <text class="tag">{{song.keyName}}调</text>
+      <text class="tag">变调夹 {{song.capo}}品</text>
+    </view>
+    <view class="sc-meta" wx:if="{{variant === 'list'}}">
+      <text>难度</text>
+      <view class="dots">
+        <view wx:for="{{[1, 2, 3]}}" wx:key="*this" class="dt {{item <= song.difficulty ? 'on' : ''}}"></view>
+      </view>
+      <text>{{diffText}}</text>
+      <text class="sep">·</text>
+      <text><text class="strong">{{favText}}</text> 人收藏</text>
+    </view>
+  </view>
+  <view wx:if="{{showFav}}" class="fav-btn {{song.isFavorited ? 'on' : ''}}" catchtap="onFav" hover-class="sc-hover">
+    <xp-icon name="{{song.isFavorited ? 'heart-fill' : 'heart'}}" color="{{song.isFavorited ? 'brand' : 'soft'}}" size="34" />
+  </view>
+</view>

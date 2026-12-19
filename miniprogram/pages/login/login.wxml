@@ -1,0 +1,39 @@
+<view class="login">
+  <view class="glow"></view>
+  <view class="strings"></view>
+  <view style="height:{{sb}}px"></view>
+
+  <view class="body">
+    <view class="logo-wrap"><brand-logo size="132" /></view>
+    <view class="name serif">弦谱</view>
+    <view class="slogan">随身的吉他谱夹</view>
+    <view class="sub">存谱 · 看谱 · 查和弦 · 收藏每一首想弹的歌</view>
+
+    <view class="sheets">
+      <view class="lsheet back"></view>
+      <view class="lsheet mid"></view>
+      <view class="lsheet front">
+        <view class="ls-head">
+          <text class="ls-title serif">晴天</text>
+          <text class="ls-meta">弹唱谱 · C调 · Capo 2</text>
+        </view>
+        <view class="ls-chords">
+          <view class="ls-c" wx:for="{{chords}}" wx:key="name">
+            <chord-diagram voicing="{{item.voicing}}" size="56" />
+            <text class="ls-cn">{{item.name}}</text>
+          </view>
+        </view>
+        <view class="ls-lines"><view class="l1"></view><view class="l2"></view><view class="l3"></view></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="actions">
+    <button class="wx-btn" bindtap="onLogin" loading="{{loading}}" hover-class="btn-hover">
+      <xp-icon name="wechat" color="white" size="38" />
+      <text class="wx-t">微信一键登录</text>
+    </button>
+    <view class="guest" bindtap="onGuest" hover-class="btn-hover">先随便看看</view>
+    <view class="agree">登录即代表同意 <text class="link">《用户协议》</text> 与 <text class="link">《隐私政策》</text></view>
+  </view>
+</view>

@@ -1,0 +1,29 @@
+# 弦谱 API 镜像（构建上下文 = 仓库根目录；由 deploy/docker-compose.yml 调用）
+FROM node:22-alpine
+
+ENV NODE_ENV=production \
+    TZ=Asia/Shanghai \
+    PORT=3000
+
+WORKDIR /app
+
+# 先装依赖（利用层缓存）
+COPY server/package.json server/package-lock.json ./server/
+RUN cd server && npm ci --omit=dev && npm cache clean --force
+
+# 业务代码 + 数据库结构（migrate.js 需要 /app/db/schema.sql）
+COPY db ./db
+COPY server/src ./server/src
+COPY server/scripts ./server/scripts
+
+# 非 root 运行 + 上传目录
+RUN mkdir -p /app/server/uploads \
+ && addgroup -S app && adduser -S app -G app \
+ && chown -R app:app /app
+USER app
+
+WORKDIR /app/server
+EXPOSE 3000
+
+# 启动顺序：建表（幂等）→ 首次空库写入示例数据（已有数据自动跳过）→ 启动服务
+CMD ["sh", "-c", "node scripts/migrate.js && node scripts/seed.js && node src/index.js"]

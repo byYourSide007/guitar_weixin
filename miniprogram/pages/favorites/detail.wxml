@@ -1,0 +1,53 @@
+<view class="fdetail bar-page">
+  <nav-bar title="{{name}}" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在取谱…</view>
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="star" color="brand" size="52" /></view>
+    <view class="e-t">收藏夹没能打开</view>
+    <view>{{error}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <view class="col-head">
+        <text class="t">{{totalCount}} 首曲谱<text class="th">· 按收藏时间倒序</text></text>
+        <text class="sort">最近收藏在前</text>
+      </view>
+      <view class="hint">点右侧红心可取消收藏{{id === 'all' ? '（将从所有收藏夹移出）' : '，不会删除曲谱本身'}}</view>
+
+      <view wx:if="{{!songs.length}}" class="empty">
+        <view class="e-ic"><xp-icon name="music" color="ink3" size="52" /></view>
+        <view class="e-t">这里还没有曲谱</view>
+        <view>去曲谱详情页点「收藏」，把它放进这个收藏夹吧</view>
+      </view>
+
+      <view class="crow" wx:for="{{songs}}" wx:key="id" data-id="{{item.id}}" bindtap="goSong" hover-class="tap-dim">
+        <text class="idx">{{item.idx}}</text>
+        <view class="cover cv-{{item.coverKey}} c-cover"><text style="position:relative;z-index:1">{{item.coverChar}}</text></view>
+        <view class="ci">
+          <text class="b">{{item.title}}</text>
+          <view class="tags">
+            <text class="tag">{{item.keyName}}调</text>
+            <text class="tag">变调夹 {{item.capo}}品</text>
+            <text class="tag">{{item.difficultyText}}</text>
+          </view>
+        </view>
+        <view class="fr">
+          <text class="time">{{item.timeText}}收藏</text>
+          <view class="fav-btn on" data-id="{{item.id}}" data-title="{{item.title}}" catchtap="removeSong" hover-class="tap-dim">
+            <xp-icon name="heart-fill" color="brand" size="34" />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottombar" wx:if="{{songs.length}}">
+      <view class="bar-note">共 {{totalCount}} 首 · 收藏夹也能当练习清单</view>
+      <view class="btn-primary" bindtap="startFirst" hover-class="tap-dim">
+        <xp-icon name="play-fill" color="white" size="26" />
+        <text style="margin-left:10rpx">从第一首开始练习</text>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,60 @@
+.tap-dim { opacity: .86; }
+.guest { margin-top: 40rpx; padding: 56rpx 40rpx 40rpx; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.g-title { font-size: 38rpx; letter-spacing: 2rpx; margin-top: 28rpx; }
+.g-sub { font-size: 23rpx; color: #9C9286; line-height: 1.7; margin-top: 14rpx; }
+.g-btn { margin-top: 36rpx; }
+.g-link { font-size: 25rpx; color: #5E564E; margin-top: 22rpx; padding: 12rpx 30rpx; }
+
+/* 资料卡 */
+.prof { background: #fff; border: 1rpx solid #EEE6DC; border-radius: 40rpx; padding: 26rpx 30rpx 24rpx; box-shadow: 0 24rpx 52rpx -48rpx rgba(80, 50, 20, .5); }
+.prof-top { display: flex; align-items: center; }
+.avatar {
+  width: 108rpx; height: 108rpx; border-radius: 50%; flex-shrink: 0; position: relative;
+  background: linear-gradient(140deg, #FF9C78, #E4574F 55%, #B93A44); display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 46rpx; box-shadow: 0 16rpx 28rpx -16rpx rgba(200, 64, 55, .7);
+}
+.avatar::after { content: ""; position: absolute; left: -6rpx; top: -6rpx; right: -6rpx; bottom: -6rpx; border-radius: 50%; border: 3rpx solid #F6D2CD; }
+.prof-id { flex: 1; min-width: 0; margin-left: 24rpx; }
+.prof-name { display: flex; align-items: center; flex-wrap: wrap; }
+.nick { font-size: 34rpx; font-weight: 700; letter-spacing: .5rpx; }
+.lv { font-size: 18rpx; font-weight: 700; color: #9A6A22; background: #FBEFD9; padding: 4rpx 12rpx; border-radius: 10rpx; margin-left: 12rpx; white-space: nowrap; }
+.prof-sub { display: block; font-size: 20rpx; color: #9C9286; margin-top: 8rpx; }
+.chev { padding: 12rpx; flex-shrink: 0; }
+.pstats { display: flex; margin-top: 24rpx; padding-top: 22rpx; border-top: 1rpx dashed #EDE4D8; }
+.pstat { flex: 1; text-align: center; position: relative; }
+.pstat + .pstat::before { content: ""; position: absolute; left: 0; top: 10rpx; bottom: 10rpx; width: 2rpx; background: #F0E8DD; }
+.pstat .v { display: block; font-size: 36rpx; font-weight: 700; line-height: 1.2; }
+.pstat .l { display: block; font-size: 19rpx; color: #9C9286; margin-top: 6rpx; letter-spacing: .5rpx; }
+
+/* 练习 */
+.prac { margin-top: 20rpx; background: #fff; border: 1rpx solid #EEE6DC; border-radius: 36rpx; padding: 22rpx 28rpx 18rpx; }
+.prac-h { display: flex; align-items: center; justify-content: space-between; }
+.prac-h .pl { display: flex; align-items: center; }
+.prac-h .b { font-size: 26rpx; font-weight: 700; }
+.flame { display: inline-flex; align-items: center; font-size: 18rpx; font-weight: 700; color: #B26A16; background: #FDF1DE; padding: 4rpx 12rpx; border-radius: 12rpx; margin-left: 12rpx; }
+.flame text { margin-left: 4rpx; }
+.prac-h .ps { font-size: 21rpx; color: #9C9286; }
+.bars { display: flex; align-items: flex-end; justify-content: space-between; height: 132rpx; margin-top: 12rpx; padding: 0 4rpx; }
+.bar { width: 48rpx; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.bcol { width: 26rpx; border-radius: 14rpx; background: #F0E1D4; margin-bottom: 8rpx; }
+.bar.now .bcol { background: linear-gradient(180deg, #F07A6B, #E4574F); box-shadow: 0 12rpx 20rpx -12rpx rgba(228, 87, 79, .8); }
+.bar.zero .bcol { background: #EDE4D9; border-radius: 4rpx; }
+.bl { font-size: 18rpx; color: #9C9286; line-height: 1; }
+.bar.now .bl { color: #E4574F; font-weight: 700; }
+.prac-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18rpx; padding-top: 16rpx; border-top: 1rpx dashed #EDE4D8; }
+.pf-t { font-size: 21rpx; color: #5E564E; }
+.pf-btn { height: 56rpx; padding: 0 24rpx; border-radius: 28rpx; background: #FDECE9; color: #C8433C; font-size: 22rpx; font-weight: 600; display: flex; align-items: center; }
+.pf-btn.disabled { opacity: .55; }
+
+/* 菜单 */
+.menu { margin-top: 20rpx; background: #fff; border: 1rpx solid #EEE6DC; border-radius: 36rpx; padding: 4rpx 26rpx; }
+.mrow { display: flex; align-items: center; height: 94rpx; border-bottom: 1rpx solid #F6F0E8; }
+.mrow:last-child { border-bottom: none; }
+.mic { width: 56rpx; height: 56rpx; border-radius: 18rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mic.red { background: #FDECE9; }
+.mic.wood { background: #F8EEE2; }
+.mic.blue { background: #EDF1F9; }
+.mic.green { background: #EAF5EF; }
+.mic.gray { background: #F3EFE9; }
+.ml { flex: 1; font-size: 26rpx; font-weight: 500; margin-left: 20rpx; }
+.cnt { font-size: 21rpx; color: #9C9286; margin-right: 10rpx; }

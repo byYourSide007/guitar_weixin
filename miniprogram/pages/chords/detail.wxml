@@ -1,0 +1,77 @@
+<view class="chord-detail">
+  <nav-bar title="和弦详情" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在翻和弦手册…</view>
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="chord" color="brand" size="52" /></view>
+    <view class="e-t">和弦没能加载出来</view>
+    <view>{{error}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <!-- 主卡 -->
+      <view class="cd-hero">
+        <view class="cd-hero-top">
+          <text class="badge">{{chord.root}} 根音 · {{chord.qualityLabel}}</text>
+          <text class="var">{{varLabel}}</text>
+        </view>
+        <view class="cd-name-big serif">{{chord.name}}</view>
+        <view class="cd-alias">{{chord.alias || chord.qualityLabel}}{{chord.root === 'C' && chord.quality === 'add9' ? ' · 常用开放把位' : ''}}</view>
+        <view class="cd-big"><chord-diagram voicing="{{voicing}}" size="212" /></view>
+        <view class="cd-notes">
+          <text class="lbl">构成音</text>
+          <text class="note" wx:for="{{chord.notes}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="cd-listen" bindtap="listen" hover-class="tap-dim">
+          <xp-icon name="play-fill" color="red" size="26" />
+          <text>试听音色 · 扫弦</text>
+        </view>
+      </view>
+
+      <!-- 指法说明 -->
+      <view class="sec-card">
+        <view class="sec-h">
+          <text class="b">指法 · {{voicing.name}}</text>
+          <text class="s">{{voicing.note || '按图示圆点位置按弦'}}</text>
+        </view>
+        <view wx:if="{{voicing.fingers.length}}" class="fingers">
+          <view class="finger" wx:for="{{voicing.fingers}}" wx:key="index">
+            <text class="fbadge">{{item.finger}}</text>
+            <text class="ftext">{{item.text}}</text>
+            <text class="fhint" wx:if="{{item.hint}}">{{item.hint}}</text>
+          </view>
+        </view>
+        <view wx:else class="fingers-empty">按指法图中的圆点按住对应琴弦与品格；× 表示不弹，○ 表示空弦。</view>
+        <view class="cd-desc" wx:if="{{chord.description}}">{{chord.description}}</view>
+      </view>
+
+      <!-- 其他把位 -->
+      <view class="sec-card" wx:if="{{voicings.length > 1}}">
+        <view class="sec-h"><text class="b">其他把位</text><text class="s">点按切换上方指法图</text></view>
+        <view class="var-row">
+          <view class="vcard {{current === index ? 'on' : ''}}" wx:for="{{voicings}}" wx:key="id" data-idx="{{index}}" bindtap="pickVoicing">
+            <chord-diagram voicing="{{item}}" size="92" />
+            <text class="vname">{{item.name}}</text>
+            <text class="vsub">{{item.isDefault ? '最常用' : (item.note || '把位 ' + (index + 1))}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 含该和弦的曲谱 -->
+      <view class="sec-card">
+        <view class="sec-h"><text class="b">含 {{chord.name}} 的曲谱</text><text class="s">共 {{songTotal}} 首</text></view>
+        <view wx:if="{{!songs.length}}" class="fingers-empty">还没有曲谱使用这个和弦，去导入或求谱试试吧。</view>
+        <view class="chrow" wx:for="{{songs}}" wx:key="id" data-id="{{item.id}}" bindtap="goSong" hover-class="tap-dim">
+          <view class="cover cv-{{item.coverKey}} ch-cover"><text style="position:relative;z-index:1">{{item.coverChar}}</text></view>
+          <view class="ci">
+            <text class="b">{{item.title}}</text>
+            <text class="s">{{item.artist}} · {{item.type}} · {{item.keyName}}调</text>
+          </view>
+          <xp-icon name="right" color="ink3" size="28" />
+        </view>
+      </view>
+      <view style="height:40rpx"></view>
+    </view>
+  </block>
+</view>

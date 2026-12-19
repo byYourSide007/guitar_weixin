@@ -1,0 +1,11 @@
+.nb { position: relative; z-index: 20; }
+.nb-in { position: relative; display: flex; align-items: center; padding-left: 16rpx; box-sizing: border-box; }
+.nb-back { width: 68rpx; height: 68rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: -4rpx; }
+.nb-hover { opacity: .5; }
+.nb-title {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 33rpx; font-weight: 600; letter-spacing: 1rpx; pointer-events: none;
+}
+.nb-brand { display: flex; align-items: center; flex-shrink: 0; }
+.nb-brand-t { font-size: 43rpx; letter-spacing: 5rpx; line-height: 1; margin-left: 14rpx; font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif; font-weight: 700; }
+.nb-slot { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; padding-left: 8rpx; box-sizing: border-box; }

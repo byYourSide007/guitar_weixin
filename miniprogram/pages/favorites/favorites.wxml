@@ -1,0 +1,90 @@
+<view class="fav-page">
+  <nav-bar title="我的收藏夹" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在整理收藏…</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="star-fill" color="brand" size="52" /></view>
+    <view class="e-t">{{error}}</view>
+    <view class="retry" bindtap="goLogin">去登录</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <!-- 全部收藏 -->
+      <view class="allfav" bindtap="openAll" hover-class="tap-dim">
+        <view class="af-tx">
+          <text class="af-en">ALL FAVORITES</text>
+          <view class="af-title serif">全部收藏</view>
+          <text class="af-sub">共 {{totalSongs}} 首曲谱 · 桌面快捷收藏默认进「我的收藏」</text>
+        </view>
+        <view class="af-art" wx:if="{{allCoverList.length}}">
+          <view wx:for="{{allCoverList}}" wx:key="index" class="cover cv-{{item.key}} af-cover"><text style="position:relative;z-index:1">{{item.char}}</text></view>
+        </view>
+        <view class="af-go"><xp-icon name="right" color="white" size="26" /></view>
+      </view>
+
+      <view class="sec-head">
+        <view class="t">我的收藏夹</view>
+        <view class="more" bindtap="openNew"><xp-icon name="plus" color="brandd" size="26" /><text class="txt">新建</text></view>
+      </view>
+
+      <view wx:if="{{!folders.length}}" class="empty small">
+        <view>还没有自建收藏夹，点右上角「新建」，按曲风、场景或歌手分组收藏吧</view>
+      </view>
+
+      <view
+        wx:for="{{folders}}"
+        wx:key="id"
+        class="lrow tall"
+        data-id="{{item.id}}"
+        data-name="{{item.name}}"
+        data-count="{{item.count}}"
+        bindtap="openFolder"
+        bindlongpress="folderMore"
+        hover-class="tap-dim"
+      >
+        <view class="mosaic {{item.pat}}">
+          <view wx:for="{{item.cells}}" wx:for-item="c" wx:key="index" class="cell c{{index}} {{c === 'empty' ? 'empty' : ''}}"></view>
+        </view>
+        <view class="li">
+          <text class="b">{{item.name}}</text>
+          <text class="s">{{item.count}} 首曲谱 · 长按管理</text>
+        </view>
+        <xp-icon name="right" color="soft" size="32" />
+      </view>
+
+      <view class="newfav" bindtap="openNew" hover-class="tap-dim">
+        <xp-icon name="plus" color="brand" size="28" />
+        <text>新建收藏夹</text>
+      </view>
+
+      <view class="tipcard">
+        <xp-icon name="star" color="brand" size="28" />
+        <text>在任意曲谱页点击「收藏」，可同时勾选多个收藏夹；同一首歌也能出现在不同分组里，互不影响。</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- 新建收藏夹 -->
+  <block wx:if="{{showNew}}">
+    <view class="pop-mask" bindtap="closeNew" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head"><text class="h">新建收藏夹</text><view class="pop-x" bindtap="closeNew"><xp-icon name="close" color="ink2" size="28" /></view></view>
+      <input class="pop-input" placeholder="收藏夹名称，如「周末弹唱局」" placeholder-class="ph" value="{{newName}}" maxlength="20" focus="{{showNew}}" bindinput="onNewName" />
+      <view class="p-btn {{creating ? 'disabled' : ''}}" style="margin-top:26rpx" bindtap="createFolder">创建收藏夹</view>
+    </view>
+  </block>
+
+  <!-- 重命名 -->
+  <block wx:if="{{showRename}}">
+    <view class="pop-mask" bindtap="closeRename" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head"><text class="h">重命名收藏夹</text><view class="pop-x" bindtap="closeRename"><xp-icon name="close" color="ink2" size="28" /></view></view>
+      <input class="pop-input" value="{{renameName}}" maxlength="20" focus="{{showRename}}" bindinput="onRenameInput" />
+      <view class="p-btn {{renaming ? 'disabled' : ''}}" style="margin-top:26rpx" bindtap="submitRename">保存</view>
+    </view>
+  </block>
+</view>

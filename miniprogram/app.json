@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/index/index",
+    "pages/library/library",
+    "pages/search/search",
+    "pages/song/detail",
+    "pages/song/preview",
+    "pages/shelf/shelf",
+    "pages/shelf/detail",
+    "pages/shelf/import",
+    "pages/chords/chords",
+    "pages/chords/detail",
+    "pages/favorites/favorites",
+    "pages/favorites/detail",
+    "pages/mine/mine",
+    "pages/requests/requests"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#FAF6F0",
+    "backgroundColorTop": "#FAF6F0",
+    "backgroundTextStyle": "dark",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "弦谱",
+    "navigationBarBackgroundColor": "#FAF6F0"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#A69C90",
+    "selectedColor": "#E4574F",
+    "backgroundColor": "#FFFDFA",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/library/library", "text": "曲库" },
+      { "pagePath": "pages/chords/chords", "text": "和弦" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "usingComponents": {
+    "nav-bar": "/components/nav-bar/nav-bar",
+    "xp-icon": "/components/icon/icon",
+    "song-card": "/components/song-card/song-card",
+    "chord-diagram": "/components/chord-diagram/chord-diagram",
+    "brand-logo": "/components/brand-logo/brand-logo"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

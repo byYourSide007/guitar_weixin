@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "xp-icon": "/components/icon/icon",
+    "brand-logo": "/components/brand-logo/brand-logo"
+  }
+}

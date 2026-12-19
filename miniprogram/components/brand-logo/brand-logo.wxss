@@ -1,0 +1,16 @@
+:host { display: inline-flex; flex-shrink: 0; }
+.logo {
+  position: relative; overflow: hidden; flex-shrink: 0;
+  background: linear-gradient(140deg, #F07463, #D8433C);
+  box-shadow: 0 12rpx 20rpx -10rpx rgba(200, 67, 60, .55);
+}
+.s { position: absolute; top: 16%; width: 4.6%; height: 52%; background: #fff; border-radius: 3rpx; }
+.s1 { left: 25%; opacity: .5; }
+.s2 { left: 38%; opacity: .82; }
+.s3 { left: 51%; opacity: .82; }
+.s4 { left: 64%; opacity: .5; }
+.hole {
+  position: absolute; left: 50%; bottom: 11%; transform: translateX(-50%);
+  width: 37%; height: 37%; border-radius: 50%; background: #1F1B18; display: flex; align-items: center; justify-content: center;
+}
+.hole-in { width: 44%; height: 44%; border-radius: 50%; background: #fff; }

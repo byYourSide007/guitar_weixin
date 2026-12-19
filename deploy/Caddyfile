@@ -1,0 +1,8 @@
+# Caddy 反向代理：所有 /api 与 /uploads 请求转给 API 容器
+# SITE_ADDR 由 docker-compose 注入：
+#   - "xianpu.example.com" → 自动申请并续期 Let's Encrypt 证书（80 → 443）
+#   - ":80"                → 纯 HTTP（仅用于 IP 调试）
+{$SITE_ADDR} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}

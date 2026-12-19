@@ -1,0 +1,111 @@
+<view class="import-page bar-page">
+  <nav-bar title="导入曲谱" back="{{true}}" />
+
+  <view class="page-pad">
+    <view class="lbl"><text>导入方式</text><text class="s">选择适合你手里谱子的方式</text></view>
+    <view class="mlist">
+      <view wx:for="{{modes}}" wx:key="key" class="mcard {{mode === item.key ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onMode">
+        <view wx:if="{{mode === item.key}}" class="pick"><xp-icon name="check" color="white" size="18" /></view>
+        <xp-icon name="{{item.icon}}" color="{{mode === item.key ? 'brand' : 'ink2'}}" size="44" />
+        <text class="mc-t">{{item.title}}</text>
+        <text class="mc-s">{{item.sub}}</text>
+      </view>
+    </view>
+
+    <!-- 图片 / 文件：页缩略图 -->
+    <view class="uzone" wx:if="{{mode !== 'manual'}}">
+      <block wx:for="{{pages}}" wx:key="index">
+        <view class="upage">
+          <view wx:if="{{item.isPdf}}" class="pdf-thumb"><xp-icon name="file" color="brand" size="44" /><text>PDF</text></view>
+          <image wx:else class="upage-img" src="{{item.url}}" mode="aspectFill" />
+          <text class="pno">P{{index + 1}}</text>
+          <view class="rm" data-idx="{{index}}" catchtap="removePage"><xp-icon name="close" color="white" size="16" /></view>
+        </view>
+      </block>
+      <view class="uadd" wx:if="{{pages.length < 9 && mode === 'image'}}" bindtap="chooseImages">
+        <xp-icon name="plus" color="ink3" size="34" />
+        <text>添加</text>
+      </view>
+      <view class="uadd" wx:if="{{pages.length < 9 && mode === 'file'}}" bindtap="chooseFile">
+        <xp-icon name="plus" color="ink3" size="34" />
+        <text>选文件</text>
+      </view>
+      <view class="utx">
+        <text class="b">已选 {{pages.length}} 页</text>
+        <text class="s" wx:if="{{mode === 'image'}}">支持 JPG / PNG，最多 9 页</text>
+        <text class="s" wx:if="{{mode === 'image'}}">自动校正透视并去阴影</text>
+        <text class="s" wx:else>支持 PDF / JPG / PNG / WEBP</text>
+        <text class="s" wx:if="{{mode === 'file'}}">单个文件不超过 20MB</text>
+        <text class="ok" wx:if="{{pages.length}}"><xp-icon name="check" color="green" size="20" />上传完成，保存后即可在谱夹查看</text>
+        <text class="ok" wx:else><xp-icon name="camera" color="ink3" size="22" />点左侧虚线框{{mode === 'image' ? '拍照或从相册选择' : '选择文件'}}</text>
+      </view>
+    </view>
+
+    <!-- 手动录入 -->
+    <view class="manual" wx:if="{{mode === 'manual'}}">
+      <view class="man-head">
+        <text class="b">歌词与和弦</text>
+        <text class="sample" bindtap="fillSample">填入示例格式</text>
+      </view>
+      <textarea
+        class="man-input"
+        value="{{scoreText}}"
+        placeholder="[主歌 A]&#10;C 晚风吹过旧琴房 G 我把灯点亮&#10;Am 指尖落在第六弦 F 慢慢哼唱&#10;[副歌 B]&#10;F 如果你也听见 G 就轻轻跟着唱"
+        placeholder-class="man-ph"
+        maxlength="4000"
+        auto-height
+        show-confirm-bar="{{false}}"
+        bindinput="onScoreText"
+      />
+      <view class="man-tip">格式：[段落名] 另起一段；每行用「和弦 + 空格 + 歌词」书写，一段里所有和弦会自动成为顶部指法图。</view>
+    </view>
+
+    <!-- 曲谱信息 -->
+    <view class="form">
+      <view class="frow">
+        <view class="fld"><text class="field-label">曲名</text><input class="fbox input" value="{{title}}" placeholder="如：晴天" placeholder-class="in-ph" maxlength="40" bindinput="onTitle" /></view>
+        <view class="fld"><text class="field-label">歌手</text><input class="fbox input" value="{{artist}}" placeholder="如：周杰伦" placeholder-class="in-ph" maxlength="30" bindinput="onArtist" /></view>
+      </view>
+      <view class="frow">
+        <view class="fld">
+          <text class="field-label">调式</text>
+          <picker mode="selector" range="{{keys}}" value="{{keyIdx}}" bindchange="onKey"><view class="fbox"><text class="val">{{keys[keyIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view></picker>
+        </view>
+        <view class="fld">
+          <text class="field-label">变调夹</text>
+          <picker mode="selector" range="{{capos}}" value="{{capoIdx}}" bindchange="onCapo"><view class="fbox"><text class="val">{{capos[capoIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view></picker>
+        </view>
+        <view class="fld">
+          <text class="field-label">难度</text>
+          <picker mode="selector" range="{{diffs}}" value="{{diffIdx}}" bindchange="onDiff"><view class="fbox"><text class="val">{{diffs[diffIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view></picker>
+        </view>
+      </view>
+      <view class="frow ty">
+        <text class="field-label lab">类型</text>
+        <view class="chips">
+          <view wx:for="{{types}}" wx:key="*this" class="chip sm {{typeIdx === index ? 'brand' : ''}}" data-idx="{{index}}" bindtap="onType">{{item}}</view>
+        </view>
+      </view>
+      <view class="frow ty">
+        <text class="field-label lab">存入</text>
+        <picker class="flex1" mode="selector" range="{{shelfNames}}" value="{{shelfIdx}}" bindchange="onShelfPick">
+          <view class="fbox"><text class="val">{{shelfNames[shelfIdx]}}</text><xp-icon name="down" color="ink3" size="22" /></view>
+        </picker>
+      </view>
+      <input wx:if="{{isNewShelf}}" class="fbox input new-shelf" value="{{newShelfName}}" placeholder="新谱夹名称，如「指弹挑战」" placeholder-class="in-ph" maxlength="20" bindinput="onNewShelfName" />
+      <view class="trow slim">
+        <text>保存后自动识别和弦与歌词排版<text class="sub">图片谱将先保存原图，OCR 接入后自动转电子谱</text></text>
+        <view class="sw {{autoParse ? 'on' : ''}}" bindtap="onAutoParse"></view>
+      </view>
+    </view>
+
+    <view class="tip-card">
+      <xp-icon name="edit" color="brand" size="28" />
+      <text>{{mode === 'manual' ? '手动录入的谱面保存后立刻可以在预览中移调、自动滚动与收藏。' : '图片 / 文件谱保存后进入谱夹，预览页支持滑动翻页与双指缩放；接入 OCR 服务后会自动生成可移调电子谱。'}}</text>
+    </view>
+  </view>
+
+  <view class="bottombar">
+    <view class="btn-primary {{submitting || uploading ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '正在保存…' : '保存曲谱'}}</view>
+  </view>
+</view>

@@ -1,0 +1,11 @@
+:host { display: inline-block; vertical-align: bottom; }
+.cdw { display: inline-flex; flex-direction: column; align-items: center; }
+.cd { position: relative; flex-shrink: 0; }
+.nut { position: absolute; background: #1F1B18; }
+.vl, .hl { position: absolute; background: #AA9E8F; }
+.dot { position: absolute; border-radius: 50%; background: #1F1B18; transform: translate(-50%, -50%); }
+.mk-x { position: absolute; color: #9B9083; line-height: 1; transform: translate(-50%, -50%); font-family: Arial, sans-serif; }
+.mk-o { position: absolute; border: 2rpx solid #8B8073; border-radius: 50%; transform: translate(-50%, -50%); }
+.barre { position: absolute; border-radius: 999rpx; background: #1F1B18; }
+.base { position: absolute; font-weight: 700; color: #1F1B18; line-height: 1; font-family: Arial, sans-serif; }
+.cd-name { font-size: 21rpx; font-weight: 800; letter-spacing: 1rpx; line-height: 1.3; margin-top: 2rpx; }

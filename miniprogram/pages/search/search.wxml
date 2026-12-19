@@ -1,0 +1,87 @@
+<view class="search-page">
+  <nav-bar back="{{true}}">
+    <view class="sbox">
+      <xp-icon name="search" color="brand" size="32" />
+      <input
+        class="sinput"
+        value="{{q}}"
+        placeholder="搜索歌名 / 歌手 / 和弦"
+        placeholder-class="sph"
+        confirm-type="search"
+        focus="{{focus}}"
+        bindinput="onInput"
+        bindconfirm="onConfirm"
+      />
+      <view wx:if="{{q}}" class="sclear" bindtap="clearQ"><xp-icon name="close" color="ink3" size="26" /></view>
+    </view>
+  </nav-bar>
+
+  <view class="page-pad content">
+    <!-- 未输入：历史 / 热搜 / 猜你想搜 -->
+    <block wx:if="{{!q}}">
+      <block wx:if="{{history.length}}">
+        <view class="sec-head">
+          <view class="t"><view class="ic-gap"><xp-icon name="clock" color="ink2" size="32" /></view><text>历史搜索</text></view>
+          <view class="more" bindtap="clearHistory"><xp-icon name="trash" color="ink3" size="30" /></view>
+        </view>
+        <view class="chips wrap">
+          <view wx:for="{{history}}" wx:key="*this" class="chip" data-w="{{item}}" bindtap="onTapWord">{{item}}</view>
+        </view>
+      </block>
+
+      <view class="sec-head" wx:if="{{hot.length}}">
+        <view class="t">热搜榜</view>
+        <view class="more">实时热度</view>
+      </view>
+      <view class="card hotcard" wx:if="{{hot.length}}">
+        <view class="hotrow" wx:for="{{hot}}" wx:key="id" data-w="{{item.keyword}}" bindtap="onTapWord" hover-class="tap-dim">
+          <text class="rk rk{{index + 1}}">{{index + 1}}</text>
+          <text class="kw">{{item.keyword}}</text>
+          <text wx:if="{{item.badge}}" class="ht ht-{{item.badgeCls}}">{{item.badge}}</text>
+          <text class="cnt">{{item.heatText}}</text>
+        </view>
+      </view>
+
+      <block wx:if="{{guesses.length}}">
+        <view class="sec-head"><view class="t">猜你想搜</view></view>
+        <view class="chips wrap">
+          <view wx:for="{{guesses}}" wx:key="*this" class="chip soft" data-w="{{item}}" bindtap="onTapWord">{{item}}</view>
+        </view>
+      </block>
+    </block>
+
+    <!-- 搜索中 -->
+    <view wx:if="{{q && loading}}" class="loading">正在搜索…</view>
+
+    <!-- 搜索结果 -->
+    <block wx:if="{{q && !loading && searched}}">
+      <block wx:if="{{songs.length || chords.length}}">
+        <block wx:if="{{songs.length}}">
+          <view class="sec-head"><view class="t">曲谱<text class="cnt-inline">{{songs.length}}</text></view></view>
+          <view class="stack">
+            <song-card class="sc-item" wx:for="{{songs}}" wx:key="id" song="{{item}}" variant="compact" bind:select="onSongSelect" bind:fav="onFav" />
+          </view>
+        </block>
+        <block wx:if="{{chords.length}}">
+          <view class="sec-head"><view class="t">和弦</view><view class="more">点击看指法详解</view></view>
+          <view class="cgrid">
+            <view class="ccard" wx:for="{{chords}}" wx:key="id" data-id="{{item.id}}" bindtap="goChord" hover-class="tap-dim">
+              <chord-diagram voicing="{{item.voicing}}" size="92" />
+              <text class="cc-name">{{item.name}}</text>
+              <text class="cc-type">{{item.qualityLabel}}</text>
+            </view>
+          </view>
+        </block>
+      </block>
+      <view wx:else class="empty">
+        <view class="e-ic"><xp-icon name="search" color="ink3" size="48" /></view>
+        <view class="e-t">没有找到「{{q}}」</view>
+        <view>换个关键词试试，或者去求谱墙发个悬赏</view>
+        <view class="req-btn" bindtap="goRequests">去求谱墙</view>
+      </view>
+    </block>
+
+    <!-- 输入中，等待防抖 -->
+    <view wx:if="{{q && !loading && !searched}}" class="loading">输入关键词开始搜索…</view>
+  </view>
+</view>

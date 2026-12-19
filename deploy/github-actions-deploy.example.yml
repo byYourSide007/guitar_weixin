@@ -1,0 +1,35 @@
+# 可选：GitHub Actions 自动部署模板（推送 main 后 SSH 到腾讯云执行 deploy/deploy.sh）
+# 启用方法（需已把服务器公钥加到 GitHub Deploy Keys，具有只读权限）：
+#   1) 复制本文件到 .github/workflows/deploy.yml
+#   2) 仓库 Settings → Secrets and variables → Actions 新建：
+#        SERVER_HOST  服务器公网 IP
+#        SERVER_USER  root（或 ubuntu 等有 docker 权限的账号）
+#        SERVER_PORT  22
+#        SERVER_SSH_KEY  服务器私钥（-----BEGIN OPENSSH PRIVATE KEY----- 全文）
+#        APP_DIR      /opt/xianpu（服务器上仓库所在目录）
+name: Deploy to Tencent Cloud
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script_stop: true
+          script: |
+            cd ${{ secrets.APP_DIR }}
+            bash deploy/deploy.sh

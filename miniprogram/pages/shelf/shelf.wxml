@@ -1,0 +1,96 @@
+<view class="shelf-page bar-page">
+  <nav-bar title="我的谱夹" back="{{true}}" />
+
+  <view wx:if="{{loading}}" class="loading">正在整理谱夹…</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view class="e-ic"><xp-icon name="book" color="brand" size="52" /></view>
+    <view class="e-t">{{error}}</view>
+    <view wx:if="{{!error || error.indexOf('登录') >= 0}}" class="retry" bindtap="goLogin">去登录</view>
+  </view>
+
+  <block wx:else>
+    <view class="page-pad">
+      <view class="fhead">
+        <text>共 <text class="strong">{{totalSongs}}</text> 首曲谱 · <text class="strong">{{shelfCount}}</text> 个谱夹</text>
+        <text class="muted">按场景整理你的谱</text>
+      </view>
+      <view class="sync">
+        <xp-icon name="cloud" color="green" size="28" />
+        <text>已开启云端同步 · 换设备不丢谱</text>
+      </view>
+
+      <view class="fgrid">
+        <view
+          wx:for="{{shelves}}"
+          wx:key="id"
+          class="folder"
+          data-id="{{item.id}}"
+          data-name="{{item.name}}"
+          bindtap="openShelf"
+          bindlongpress="onShelfMore"
+          hover-class="tap-dim"
+        >
+          <view class="fstack {{item.cls}}"><view class="p1"></view><view class="p2"></view><view class="p3"><view class="ln l1"></view><view class="ln l2"></view><view class="ln l3"></view></view></view>
+          <text class="fname">{{item.name}}</text>
+          <text class="fmeta">{{item.meta}}</text>
+        </view>
+        <view class="folder new" bindtap="openNew" hover-class="tap-dim">
+          <view class="plus"><xp-icon name="plus" color="brand" size="32" /></view>
+          <text class="fname">新建谱夹</text>
+          <text class="fmeta">按场景 / 演出 / 练习分组</text>
+        </view>
+      </view>
+
+      <view class="sec-head">
+        <view class="t">最近添加</view>
+        <view class="more">长按谱夹可重命名 / 删除</view>
+      </view>
+      <view wx:if="{{!recent.length}}" class="empty small">
+        <view>还没有存入曲谱，点下方「导入曲谱」开始收藏你的第一份谱</view>
+      </view>
+      <view
+        wx:for="{{recent}}"
+        wx:key="id"
+        class="lrow"
+        data-id="{{item.id}}"
+        bindtap="goRecent"
+        hover-class="tap-dim"
+      >
+        <view class="cover cv-{{item.coverKey}} r-cover"><text style="position:relative;z-index:1">{{item.coverChar}}</text></view>
+        <view class="li"><text class="b">{{item.title}}</text><text class="s">{{item.sub}}</text></view>
+        <xp-icon name="more" color="ink3" size="36" />
+      </view>
+    </view>
+
+    <view class="bottombar">
+      <view class="btn-primary" bindtap="goImport" hover-class="tap-dim">
+        <xp-icon name="plus" color="white" size="34" />
+        <text style="margin-left:8rpx">导入曲谱</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- 新建谱夹 -->
+  <block wx:if="{{showNew}}">
+    <view class="pop-mask" bindtap="closeNew" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head"><text class="h">新建谱夹</text><view class="pop-x" bindtap="closeNew"><xp-icon name="close" color="ink2" size="28" /></view></view>
+      <input class="pop-input" placeholder="谱夹名称，如「指弹挑战」" placeholder-class="fo-ph" value="{{newName}}" maxlength="20" bindinput="onNewName" focus="{{showNew}}" />
+      <input class="pop-input" style="margin-top:16rpx" placeholder="一句话说明（可选）" placeholder-class="fo-ph" value="{{newDesc}}" maxlength="40" bindinput="onNewDesc" />
+      <view class="p-btn {{creating ? 'disabled' : ''}}" style="margin-top:26rpx" bindtap="createShelf">创建谱夹</view>
+    </view>
+  </block>
+
+  <!-- 重命名 -->
+  <block wx:if="{{showRename}}">
+    <view class="pop-mask" bindtap="closeRename" catchtouchmove="noop"></view>
+    <view class="pop">
+      <view class="pop-handle"></view>
+      <view class="pop-head"><text class="h">重命名谱夹</text><view class="pop-x" bindtap="closeRename"><xp-icon name="close" color="ink2" size="28" /></view></view>
+      <input class="pop-input" value="{{renameName}}" maxlength="20" bindinput="onRenameInput" focus="{{showRename}}" />
+      <view class="p-btn {{renaming ? 'disabled' : ''}}" style="margin-top:26rpx" bindtap="submitRename">保存</view>
+    </view>
+  </block>
+</view>

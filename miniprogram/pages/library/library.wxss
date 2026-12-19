@@ -1,0 +1,24 @@
+.cat-row { margin-top: 20rpx; }
+.flt-row { display: flex; align-items: center; flex-wrap: wrap; margin-top: 18rpx; }
+.flt {
+  height: 54rpx; padding: 0 14rpx 0 18rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #EEE6DC;
+  font-size: 22rpx; color: #5E564E; display: flex; align-items: center; font-weight: 500; margin: 0 12rpx 10rpx 0; white-space: nowrap;
+}
+.flt image { margin-left: 4rpx; }
+.flt.on { border-color: #E4574F; color: #C8433C; background: #FFF6F4; }
+.flt.sort { padding: 0 16rpx; }
+.flt.sort image { margin: 0 6rpx 0 0; }
+.count-row { display: flex; align-items: center; justify-content: space-between; font-size: 21rpx; color: #9C9286; margin: 6rpx 0 16rpx; }
+.count-row .clear { color: #C8433C; font-weight: 600; }
+.slist { display: flex; flex-direction: column; }
+.slist song-card { display: block; margin-bottom: 16rpx; }
+.req-strip {
+  margin-top: 18rpx; height: 100rpx; border-radius: 30rpx; padding: 0 24rpx; display: flex; align-items: center;
+  background: linear-gradient(95deg, #2A2420, #41342B); color: #fff;
+}
+.rs-ic { width: 60rpx; height: 60rpx; border-radius: 20rpx; background: rgba(231, 163, 60, .2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rs-tx { flex: 1; min-width: 0; margin-left: 18rpx; }
+.rs-t { display: block; font-size: 24rpx; font-weight: 600; }
+.rs-s { display: block; font-size: 19rpx; color: rgba(255, 255, 255, .6); margin-top: 2rpx; }
+.rs-go { display: flex; align-items: center; font-size: 21rpx; color: #F0B24E; font-weight: 600; white-space: nowrap; }
+.tap-dim { opacity: .86; }
