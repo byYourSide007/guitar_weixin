@@ -91,6 +91,9 @@ fi
 
 echo "[4/4] 构建并启动容器（首次约 2~5 分钟，会拉取镜像并安装依赖）..."
 cd "$APP_DIR/deploy"
+# 确保外部数据卷存在（重复部署 / 误执行 docker compose down -v 都不会删除数据）
+$SUDO docker volume create xianpu_pgdata >/dev/null
+$SUDO docker volume create xianpu_uploads >/dev/null
 if ! $SUDO docker compose up -d --build --remove-orphans; then
   echo "[x] 容器启动失败。常见原因："
   echo "    - 80 / 443 端口被占用：修改本机 deploy/deploy.local.env 的 HTTP_PORT / HTTPS_PORT 后重试"

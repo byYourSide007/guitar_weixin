@@ -1,5 +1,8 @@
 # 弦谱 · 腾讯云单机部署（PostgreSQL + API + Caddy 自动 HTTPS）
-# 用法：cd deploy && cp .env.example .env && 修改 .env && docker compose up -d --build
+# 推荐用法：bash deploy/deploy.sh（自动拉代码、生成 .env、创建数据卷并构建启动）
+# 手动用法：cd deploy && cp .env.example .env && 修改 .env
+#           docker volume create xianpu_pgdata && docker volume create xianpu_uploads
+#           docker compose up -d --build
 name: xianpu
 
 services:
@@ -11,6 +14,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-xianpu}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 deploy/.env 设置 POSTGRES_PASSWORD}
       TZ: Asia/Shanghai
+    # 仅映射到服务器本机回环 127.0.0.1，公网无法直连；本地客户端走 SSH 隧道连接
+    # 服务器本机 5432 被占用时，在 deploy/.env 设置 DB_HOST_PORT=其他端口
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -68,7 +75,13 @@ services:
       - caddy_config:/config
 
 volumes:
+  # 数据库与上传文件使用固定的外部卷：首次由 deploy.sh 自动 docker volume create；
+  # 重建容器、重复部署、甚至误执行 docker compose down -v 都不会删除数据。
   pgdata:
+    external: true
+    name: xianpu_pgdata
   uploads:
+    external: true
+    name: xianpu_uploads
   caddy_data:
   caddy_config:

@@ -10,11 +10,12 @@ cd "$(dirname "$0")/.."
 APP_DIR=$(pwd)
 BRANCH="${DEPLOY_BRANCH:-main}"
 
-if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
 if ! command -v docker >/dev/null 2>&1; then
   echo "[deploy] 未安装 Docker，请先运行：sudo bash deploy/setup-server.sh"
   exit 1
 fi
+# root 或已加入 docker 组（docker info 可通）时不需要 sudo
+if [ "$(id -u)" -eq 0 ] || docker info >/dev/null 2>&1; then SUDO=""; else SUDO="sudo"; fi
 
 echo "[deploy] app: $APP_DIR  branch: $BRANCH"
 
@@ -82,15 +83,26 @@ if [ "$NEW_ENV" -eq 1 ]; then
 fi
 
 # ---------- 3. 构建启动 ----------
+# 确保数据卷存在（外部卷：重复部署、甚至误执行 docker compose down -v 都不会删除其中的数据）
+$SUDO docker volume create xianpu_pgdata >/dev/null
+$SUDO docker volume create xianpu_uploads >/dev/null
+
 echo "[deploy] 构建并启动容器 ..."
 if ! $SUDO docker compose up -d --build --remove-orphans; then
-  echo "[deploy] 容器启动失败：常见原因是 80/443 端口被占用（改 deploy/.env 的 HTTP_PORT / HTTPS_PORT），或镜像拉取失败（检查服务器网络与 /etc/docker/daemon.json）"
+  echo "[deploy] 容器启动失败：常见原因是 80/443 或 5432 端口被占用（改 deploy/.env 的 HTTP_PORT / HTTPS_PORT / DB_HOST_PORT），或镜像拉取失败（检查服务器网络与 /etc/docker/daemon.json）"
   exit 1
 fi
+# 若本次因配置变化重建了 db 容器，确保 api 重新建立数据库连接（只重启容器，不动数据）
+$SUDO docker compose restart api >/dev/null 2>&1 || true
 $SUDO docker image prune -f >/dev/null 2>&1 || true
 
 echo "[deploy] 容器状态："
 $SUDO docker compose ps || true
+
+DB_PORT=$(grep -E '^DB_HOST_PORT=' .env | tail -n1 | cut -d= -f2- | tr -d ' \r' || true)
+DB_PORT="${DB_PORT:-5432}"
+echo "[deploy] 数据卷：xianpu_pgdata（数据库）、xianpu_uploads（上传文件），重复部署不会丢失"
+echo "[deploy] 数据库映射：127.0.0.1:${DB_PORT} -> 容器 5432（仅服务器本机，用 SSH 隧道连接）"
 
 # ---------- 4. 健康检查 ----------
 PORT=$(grep -E '^HTTP_PORT=' .env | tail -n1 | cut -d= -f2- | tr -d ' \r' || true)

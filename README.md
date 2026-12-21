@@ -186,15 +186,15 @@ C 这一段旋律 写给明天的太阳
 
 ## 八、部署到腾讯云服务器（Git + Docker Compose + Caddy + PostgreSQL）
 
-> **可以，直接使用 Git 部署即可**：本地 `git push` 到 GitHub，全新 Ubuntu 服务器只需先 `git clone` 一次，之后每次发布执行 `bash deploy/deploy.sh` 自动拉取最新代码并重建容器。数据库数据与上传文件保存在 Docker 卷（`pgdata` / `uploads`），重复部署不丢数据；`deploy/.env`（随机密钥、域名、微信配置）不入库、不会被覆盖。
+> **可以，直接使用 Git 部署即可**：本地 `git push` 到 GitHub，全新 Ubuntu 服务器只需先 `git clone` 一次，之后每次发布执行 `bash deploy/deploy.sh` 自动拉取最新代码并重建容器。数据库与上传文件保存在固定的外部 Docker 卷（`xianpu_pgdata` / `xianpu_uploads`），重复部署不丢数据；`deploy/.env`（随机密钥、域名、微信配置）不入库、不会被覆盖。
 
 ```
 本机 --git push--> GitHub 私有仓库 --git pull--> 腾讯云服务器 /opt/xianpu
                                                    └─ docker compose（deploy/docker-compose.yml）
                                                         ├─ caddy  :80 / :443   反向代理，有域名自动 HTTPS
                                                         ├─ api    Node 22 :3000（启动自动 migrate + 首次 seed）
-                                                        └─ db     postgres:16-alpine（仅内网，数据卷 pgdata）
-                                                        上传文件卷 uploads；上传 / 数据库不随容器重建丢失
+                                                        └─ db     postgres:16-alpine（仅本机 127.0.0.1:5432 映射，数据卷 xianpu_pgdata）
+                                                        上传文件卷 xianpu_uploads；外部卷不随重建 / down -v 删除
 ```
 
 仓库已内置的部署文件：
@@ -202,11 +202,12 @@ C 这一段旋律 写给明天的太阳
 | 文件 | 作用 |
 |---|---|
 | `deploy/Dockerfile.api` | API 镜像（node:22-alpine，非 root，启动即建表 + 首次写种子 + 启动服务；npm 默认走国内镜像，可用 `NPM_REGISTRY` 覆盖） |
-| `deploy/docker-compose.yml` | `db` + `api` + `caddy` 三个服务，含健康检查、数据卷、`restart: unless-stopped` |
+| `deploy/docker-compose.yml` | `db` + `api` + `caddy` 三个服务，含健康检查、数据卷、`restart: unless-stopped`；`db` 仅映射 `127.0.0.1:${DB_HOST_PORT:-5432}` 供本机 / SSH 隧道访问 |
 | `deploy/Caddyfile` | `{$SITE_ADDR}` 反向代理到 `api:3000`（`:80` 纯 HTTP / 域名自动 Let's Encrypt） |
-| `deploy/.env.example` | 部署变量模板（数据库密码、JWT_SECRET、`SITE_ADDR`、微信 AppID/Secret、`ALLOW_DEV_LOGIN`、`SKIP_SEED`） |
+| `deploy/.env.example` | 部署变量模板（数据库密码、JWT_SECRET、`SITE_ADDR`、`DB_HOST_PORT`、微信 AppID/Secret、`ALLOW_DEV_LOGIN`、`SKIP_SEED`） |
 | `deploy/setup-server.sh` | 新服务器初始化：补装 git / curl → 装 Docker + Compose 插件（腾讯云镜像源）→ 写 `/etc/docker/daemon.json` 启用腾讯云 Docker 镜像加速与日志轮转 → 当前用户加入 docker 组 |
-| `deploy/deploy.sh` | 服务器端 git 部署：`git fetch + reset --hard origin/main` → 首次自动生成 `.env`（随机密码/密钥）→ `docker compose up -d --build` → 健康检查（支持非 root 自动 sudo） |
+| `deploy/deploy.sh` | 服务器端 git 部署：`git fetch + reset --hard origin/main` → 首次自动生成 `.env`（随机密码/密钥）→ 确保外部数据卷存在 → `docker compose up -d --build` → 健康检查（支持非 root 自动 sudo） |
+| `deploy/backup.sh` | 备份脚本：导出 PostgreSQL（`.sql.gz`）+ 上传文件（`.tar.gz`）到 `~/xianpu-backups`，自动清理过期备份 |
 | `deploy/github-actions-deploy.example.yml` | 可选：push 后自动 SSH 部署的 GitHub Actions 模板（复制到 `.github/workflows/` 并配 Secrets 后启用） |
 | `deploy/deploy-to-tencent.sh` | 可选：不走 GitHub 的本机直传部署脚本（Windows 可双击根目录 `deploy-to-tencent.bat`） |
 | `.github/workflows/ci.yml` | push / PR 自动跑 `migrate + seed + smoke`（84 项断言，用 PGlite，无需外部数据库） |
@@ -274,6 +275,7 @@ bash deploy/deploy.sh
 ```
 
 - 首次运行若没有 `deploy/.env`，会自动复制模板并把 `POSTGRES_PASSWORD`、`JWT_SECRET` 替换为**随机值**（文件权限 600）；之后再次部署不会覆盖这两个密钥（数据库数据卷依赖它）。
+- 会先确保外部数据卷 `xianpu_pgdata`（PostgreSQL 数据）、`xianpu_uploads`（上传文件）存在——只创建，不删除；之后数据库端口仅映射到服务器本机 `127.0.0.1:5432`（不暴露公网）。
 - 接着执行 `docker compose up -d --build --remove-orphans`：首次约 2~5 分钟（拉取 `node:22-alpine`、`postgres:16-alpine`、`caddy:2-alpine` 镜像 + `npm ci` + 建表 + 空库写入示例数据）。
 - 最后自动做本机健康检查，成功会输出 `[deploy] 部署成功 ✅` 与容器状态。
 
@@ -284,7 +286,7 @@ curl http://127.0.0.1/api/health                  # 服务器上执行，返回 
 curl http://<服务器公网IP>/api/health              # 在自己电脑执行（需安全组已放行 80）
 ```
 
-> **数据库如何初始化**：`api` 容器启动时依次执行 `node scripts/migrate.js`（运行 `db/schema.sql`，全部 `IF NOT EXISTS`，可重复执行）和 `node scripts/seed.js`（仅空库写入示例数据，已有数据自动跳过）。数据保存在 `pgdata` 卷，重建/更新容器不会丢。**只建表、不写演示数据**（正式上线用自有内容时）：在 `deploy/.env` 设 `SKIP_SEED=1` 后 `bash deploy/deploy.sh`；之后想手动补种：`docker compose exec api node scripts/seed.js`。
+> **数据库如何初始化**：`api` 容器启动时依次执行 `node scripts/migrate.js`（运行 `db/schema.sql`，全部 `IF NOT EXISTS`，可重复执行）和 `node scripts/seed.js`（仅空库写入示例数据，已有数据自动跳过）。数据保存在外部卷 `xianpu_pgdata`（上传文件在 `xianpu_uploads`），重建容器 / 重复部署不会丢；因为卷声明为 `external`，**即使误执行 `docker compose down -v` 也不会删除**（真要清空必须显式 `docker volume rm xianpu_pgdata xianpu_uploads`）。**只建表、不写演示数据**（正式上线用自有内容时）：在 `deploy/.env` 设 `SKIP_SEED=1` 后 `bash deploy/deploy.sh`；之后想手动补种：`docker compose exec api node scripts/seed.js`。
 > **体验登录与生产开关**：显式 `ALLOW_DEV_LOGIN=1/0` 优先；未设置时开发默认开启、`NODE_ENV=production` 默认关闭。验收期可保持 `ALLOW_DEV_LOGIN=1`，**正式上线必须填好 `WECHAT_APPID/WECHAT_SECRET` 后再改 `0`**，否则小程序端没有任何登录方式（一键登录会返回 403/503）。
 
 **5. 后续更新发布**
@@ -308,20 +310,39 @@ cd /opt/xianpu && bash deploy/deploy.sh
 
 **7. 正式上线前**
 
-- `deploy/.env` 填 `WECHAT_APPID`、`WECHAT_SECRET`，`ALLOW_DEV_LOGIN=0`，重跑 `deploy.sh`；不需要演示内容时设 `SKIP_SEED=1`（仅空库生效），测试期已写入演示数据的可清理演示用户「阿弦」（`openid='dev_default'`）及其收藏夹/谱夹/求谱，或确认无用后重建数据卷（⚠️ 会清空数据库）：`cd deploy && docker compose down -v && cd .. && bash deploy/deploy.sh`。
+- `deploy/.env` 填 `WECHAT_APPID`、`WECHAT_SECRET`，`ALLOW_DEV_LOGIN=0`，重跑 `deploy.sh`；不需要演示内容时设 `SKIP_SEED=1`（仅空库生效），测试期已写入演示数据的可清理演示用户「阿弦」（`openid='dev_default'`）及其收藏夹/谱夹/求谱，或确认无用后彻底重建数据（⚠️ **会清空数据库和上传文件，不可恢复**）：`cd deploy && docker compose down && docker volume rm xianpu_pgdata xianpu_uploads && cd .. && bash deploy/deploy.sh`。
 - 微信公众平台「开发管理 → 开发设置 → 服务器域名」配置 `https://你的域名` 到 request / uploadFile / downloadFile。
 - `miniprogram/config.js` 改正式 `SERVER_BASE`，去掉本机关闭域名校验的调试设置。
 
-**8. 运维备忘**
+**8. 数据持久化、数据库连接与备份（运维备忘）**
+
+- **数据卷**：`xianpu_pgdata`（PostgreSQL，容器内 `/var/lib/postgresql/data`）与 `xianpu_uploads`（上传文件）是**外部卷**，`deploy.sh` 只 `docker volume create` 或复用、从不删除；重复部署、重建容器、甚至 `docker compose down -v` 都不会丢数据。只有显式 `docker volume rm`、手动删卷、或整机 / 云盘损坏才会丢。
+- **数据库连接**：`db` 只映射到服务器本机 **`127.0.0.1:5432`**（可在 `deploy/.env` 用 `DB_HOST_PORT` 改端口），公网访问不到；账号密码在服务器的 `deploy/.env`（默认用户/库 `xianpu`、`POSTGRES_PASSWORD` 为首次生成的随机值）。
 
 ```bash
-cd /opt/xianpu/deploy
-docker compose ps                      # 容器状态
-docker compose logs -f api             # API 日志（Ctrl+C 退出）
-docker compose restart api             # 重启 API
-docker compose exec db pg_dump -U xianpu xianpu | gzip > backup-$(date +%F).sql.gz   # 备份数据库
+cd /opt/xianpu/deploy             # 换成你的实际目录，如 ~/project/guitar_weixin/deploy
+docker compose ps                  # 容器状态
+docker compose logs -f api         # API 日志（Ctrl+C 退出）
+docker compose restart api         # 重启 API
+docker compose exec db psql -U xianpu -d xianpu    # 进数据库命令行（\dt 看表，\q 退出）
+grep -E '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD)=' .env   # 查看账号密码（勿外传）
+
+# 本地图形客户端（DBeaver / DataGrip 等）：先在自己电脑开 SSH 隧道，保持窗口不关
+#   ssh -N -L 15432:127.0.0.1:5432 ubuntu@101.43.103.176
+# 再连 127.0.0.1:15432，数据库 xianpu，用户 xianpu，密码取 .env 里的 POSTGRES_PASSWORD
+
+# 备份（PostgreSQL + 上传文件）：存 ~/xianpu-backups，保留 14 天（可传参改天数）
+cd /opt/xianpu && bash deploy/backup.sh 14
+
+# 每日 03:30 自动备份（crontab；把 /opt/xianpu 换成你的实际目录，如 ~/project/guitar_weixin；当前用户需 docker ps 免 sudo）
+(crontab -l 2>/dev/null; echo "30 3 * * * cd /opt/xianpu && /bin/bash deploy/backup.sh 14 >> $HOME/xianpu-backup.log 2>&1") | crontab -
+
+# 恢复数据库：gunzip -c ~/xianpu-backups/xianpu-db-<时间>.sql.gz | docker compose exec -T db psql -U xianpu -d xianpu
+# 恢复上传文件：docker compose exec -T api tar xzf - -C /app/server/uploads < ~/xianpu-backups/xianpu-uploads-<时间>.tar.gz
 # 升级 / 排障：改 deploy/.env 后 cd /opt/xianpu && bash deploy/deploy.sh
 ```
+
+> 想更稳妥可同时开启腾讯云云硬盘快照（控制台 → 云硬盘 → 快照策略，每日自动），备份脚本 + 快照双保险。
 
 **Git 部署常见失败对照**
 
@@ -331,6 +352,7 @@ docker compose exec db pg_dump -U xianpu xianpu | gzip > backup-$(date +%F).sql.
 | `Connection timed out` / 22 端口不通 | 按步骤 1 配 `HostName ssh.github.com / Port 443` 走 443 |
 | `detected dubious ownership` | 克隆和运行 `deploy.sh` 的不是同一用户：换同一用户执行，或 `git config --global --add safe.directory /opt/xianpu` |
 | `docker compose up` 报端口占用 | 80/443 被 nginx/apache 等占用：`ss -lntp \| grep -E ':80 \|:443 '`，停掉旧服务或改 `.env` 的 `HTTP_PORT / HTTPS_PORT`（改后访问地址带端口） |
+| `docker compose up` 报 5432 端口占用 | 服务器本机已有 PostgreSQL 等占用 5432：在 `deploy/.env` 设 `DB_HOST_PORT=15432`（或其它端口）后重跑 `deploy.sh`，SSH 隧道 / 客户端连接时相应改用该端口 |
 | 容器起来了但健康检查失败 | `cd /opt/xianpu/deploy && docker compose logs --tail=100 api`；首次建库失败多为数据库还没就绪，重跑 `deploy.sh` 或等 10 秒 |
 | 拉镜像很慢 / 超时 | 确认 `/etc/docker/daemon.json` 已写入腾讯云镜像源并 `systemctl restart docker`（仅腾讯云 CVM 内网可用）；npm 构建走 npmmirror |
 
