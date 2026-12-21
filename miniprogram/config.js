@@ -14,7 +14,7 @@
  */
 const LAN_IP = '192.168.0.108';        // 电脑当前 Wi-Fi 的 IPv4 地址（ipconfig 查看）
 const PORT = 3000;
-const SERVER_BASE = '';                 // 云服务器对外地址，例如 'https://xianpu.example.com'；留空则真机走 LAN_IP
+const SERVER_BASE = 'http://101.43.103.176';   // 云服务器对外地址（当前：腾讯云 IP，真机调试用；配好备案域名后改为 'https://你的域名'）
 
 function inDevtools() {
   try {

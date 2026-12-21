@@ -184,60 +184,166 @@ C 这一段旋律 写给明天的太阳
 
 ---
 
-## 八、部署到 GitHub + 腾讯云服务器（Docker Compose + Caddy + PostgreSQL）
+## 八、部署到腾讯云服务器（Git + Docker Compose + Caddy + PostgreSQL）
+
+> **可以，直接使用 Git 部署即可**：本地 `git push` 到 GitHub，全新 Ubuntu 服务器只需先 `git clone` 一次，之后每次发布执行 `bash deploy/deploy.sh` 自动拉取最新代码并重建容器。数据库数据与上传文件保存在 Docker 卷（`pgdata` / `uploads`），重复部署不丢数据；`deploy/.env`（随机密钥、域名、微信配置）不入库、不会被覆盖。
 
 ```
-GitHub 私有仓库 ──(git push/pull)──▶ 腾讯云服务器 /opt/xianpu
-                                        └─ docker compose（deploy/docker-compose.yml）
-                                             ├─ caddy  :80 / :443   反向代理，有域名自动 HTTPS
-                                             ├─ api    Node 22 :3000（启动自动 migrate + 首次 seed）
-                                             └─ db     postgres:16-alpine（仅内网，数据卷 pgdata）
-                                             上传文件卷 uploads；上传/数据库均不随容器重建丢失
+本机 --git push--> GitHub 私有仓库 --git pull--> 腾讯云服务器 /opt/xianpu
+                                                   └─ docker compose（deploy/docker-compose.yml）
+                                                        ├─ caddy  :80 / :443   反向代理，有域名自动 HTTPS
+                                                        ├─ api    Node 22 :3000（启动自动 migrate + 首次 seed）
+                                                        └─ db     postgres:16-alpine（仅内网，数据卷 pgdata）
+                                                        上传文件卷 uploads；上传 / 数据库不随容器重建丢失
 ```
 
 仓库已内置的部署文件：
 
 | 文件 | 作用 |
 |---|---|
-| `deploy/Dockerfile.api` | API 镜像（node:22-alpine，非 root，启动即建表 + 首次写种子 + 启动服务） |
+| `deploy/Dockerfile.api` | API 镜像（node:22-alpine，非 root，启动即建表 + 首次写种子 + 启动服务；npm 默认走国内镜像，可用 `NPM_REGISTRY` 覆盖） |
 | `deploy/docker-compose.yml` | `db` + `api` + `caddy` 三个服务，含健康检查、数据卷、`restart: unless-stopped` |
 | `deploy/Caddyfile` | `{$SITE_ADDR}` 反向代理到 `api:3000`（`:80` 纯 HTTP / 域名自动 Let's Encrypt） |
-| `deploy/.env.example` | 部署变量模板（数据库密码、JWT_SECRET、`SITE_ADDR`、微信 AppID/Secret、`ALLOW_DEV_LOGIN`） |
-| `deploy/setup-server.sh` | 新服务器装 Docker + Compose 插件（Ubuntu/Debian 走腾讯云镜像源） |
-| `deploy/deploy.sh` | 服务器端一键部署：`git reset --hard origin/main` → `docker compose up -d --build` → 健康检查 |
+| `deploy/.env.example` | 部署变量模板（数据库密码、JWT_SECRET、`SITE_ADDR`、微信 AppID/Secret、`ALLOW_DEV_LOGIN`、`SKIP_SEED`） |
+| `deploy/setup-server.sh` | 新服务器初始化：补装 git / curl → 装 Docker + Compose 插件（腾讯云镜像源）→ 写 `/etc/docker/daemon.json` 启用腾讯云 Docker 镜像加速与日志轮转 → 当前用户加入 docker 组 |
+| `deploy/deploy.sh` | 服务器端 git 部署：`git fetch + reset --hard origin/main` → 首次自动生成 `.env`（随机密码/密钥）→ `docker compose up -d --build` → 健康检查（支持非 root 自动 sudo） |
 | `deploy/github-actions-deploy.example.yml` | 可选：push 后自动 SSH 部署的 GitHub Actions 模板（复制到 `.github/workflows/` 并配 Secrets 后启用） |
+| `deploy/deploy-to-tencent.sh` | 可选：不走 GitHub 的本机直传部署脚本（Windows 可双击根目录 `deploy-to-tencent.bat`） |
 | `.github/workflows/ci.yml` | push / PR 自动跑 `migrate + seed + smoke`（84 项断言，用 PGlite，无需外部数据库） |
 
-### 步骤
+### 全新 Ubuntu 服务器部署步骤
 
-1. **GitHub 仓库**：在 GitHub 新建**空**仓库（不要勾选 README / .gitignore / LICENSE，建议 Private），本机已配置 `byYourSide007` 的 SSH key：
-   ```bash
-   git remote add origin git@github.com:byYourSide007/<仓库名>.git
-   git push -u origin main
-   ```
-2. **服务器端口**：腾讯云控制台 → 防火墙 / 安全组，入站放行 **TCP 22、80、443**（用 IP 直连调试时，Caddy 也在 80 上，无需额外开 3000）。
-3. **服务器初始化与部署**（Ubuntu 22.04/24.04 最省事）：
-   ```bash
-   ssh root@<服务器公网IP>
-   # 私有仓库：把服务器公钥加到 GitHub 仓库 Settings → Deploy keys（只读）后再 clone
-   git clone git@github.com:byYourSide007/<仓库名>.git /opt/xianpu
-   cd /opt/xianpu
-   bash deploy/setup-server.sh          # 装 docker + compose 插件
-   cp deploy/.env.example deploy/.env   # 修改 POSTGRES_PASSWORD、JWT_SECRET；先保持 ALLOW_DEV_LOGIN=1
-   bash deploy/deploy.sh                # 构建启动 + 自动健康检查
-   curl http://127.0.0.1/api/health     # {"code":0,"data":{"ok":true,"db":"pg",...}}
-   ```
-4. **两种访问形态**：
-   - **暂无域名**：`deploy/.env` 里 `SITE_ADDR=:80`，用 `http://<公网IP>/api/health` 验证；`miniprogram/config.js` 设 `SERVER_BASE = 'http://<公网IP>'`，用「真机调试」联调（发布版必须 HTTPS 域名）。
-   - **有域名（大陆服务器需 ICP 备案）**：域名 A 记录解析到公网 IP → `SITE_ADDR=xianpu.example.com` → `bash deploy/deploy.sh`，Caddy 自动申请续期 HTTPS 证书；`curl https://xianpu.example.com/api/health` 正常后把 `SERVER_BASE` 改成该域名。
-5. **更新发布**：本地 `git push` → 服务器 `cd /opt/xianpu && bash deploy/deploy.sh`；或复制 `deploy/github-actions-deploy.example.yml` 到 `.github/workflows/deploy.yml` 并配置 `SERVER_HOST / SERVER_USER / SERVER_PORT / SERVER_SSH_KEY / APP_DIR` 后自动部署。
-6. **上线前**：`deploy/.env` 填 `WECHAT_APPID`、`WECHAT_SECRET`，`ALLOW_DEV_LOGIN=0`，重跑 `deploy.sh`；微信公众平台「开发管理 → 开发设置 → 服务器域名」配置 `https://你的域名` 到 request / uploadFile / downloadFile；`miniprogram/config.js` 改正式 `SERVER_BASE` 并去掉 `project.private.config` 里的关闭校验。
-7. **运维备忘**：`cd /opt/xianpu/deploy && docker compose ps | logs -f api | restart api`；数据库备份 `docker compose exec db pg_dump -U xianpu xianpu | gzip > backup.sql.gz`；升级 PostgreSQL 主版本前先备份 `pgdata` 卷。
+**0. 前置准备**
 
-> 说明：`deploy/.env`、`server/.env`、`server/.data/`、`server/uploads/`、`*.log`、`.workbuddy/`、`project.private.config.json` 已写入 `.gitignore`，不会上传到 GitHub。
+- 腾讯云 CVM / 轻量服务器，系统 Ubuntu 22.04 或 24.04，记下**公网 IP** 和登录方式。
+- 腾讯云控制台 → 安全组 / 防火墙：入站放行 **TCP 22、80、443**（80/443 给 Caddy；Caddy 已同时监听，无需开放 3000）。
+- 本机代码已推送到 GitHub 仓库 `byYourSide007/guitar_weixin` 的 `main` 分支（仓库建议 Private）。
+- 若系统启用了 `ufw`：`sudo ufw allow 22,80,443/tcp`。
+
+**1. 在服务器上生成部署公钥，并加到 GitHub（只读）**
+
+```bash
+ssh root@<服务器公网IP>        # 若腾讯云默认用户是 ubuntu：ssh ubuntu@<服务器公网IP>
+ssh-keygen -t ed25519 -C "xianpu-deploy" -f ~/.ssh/id_ed25519_xianpu -N ""
+cat ~/.ssh/id_ed25519_xianpu.pub
+```
+
+复制输出的整行 `ssh-ed25519 ...` → GitHub 仓库 `Settings → Deploy keys → Add deploy key`，粘贴并保存（**不需要**勾选 Write access）。
+
+然后让服务器的 git 走 GitHub 的 443 端口（国内服务器直连 github.com:22 经常慢或超时）：
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+cat >> ~/.ssh/config <<'EOF'
+Host github.com
+  HostName ssh.github.com
+  Port 443
+  User git
+  IdentityFile ~/.ssh/id_ed25519_xianpu
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
+ssh -T git@github.com
+# 首次会询问 fingerprint，输入 yes；看到 "Hi byYourSide007/... You've successfully authenticated" 即成功
+```
+
+> 备选：不用公钥也可以用 HTTPS + GitHub Personal Access Token 克隆（`git clone https://<token>@github.com/byYourSide007/guitar_weixin.git /opt/xianpu`），但 token 会留在 remote URL 中，不如 Deploy Key 干净。
+
+**2. 克隆代码到 `/opt/xianpu`**
+
+```bash
+sudo mkdir -p /opt/xianpu && sudo chown -R "$USER":"$USER" /opt/xianpu
+git clone git@github.com:byYourSide007/guitar_weixin.git /opt/xianpu
+cd /opt/xianpu
+```
+
+> 用当前普通用户克隆（不要 `sudo git clone`），否则之后普通用户执行 `deploy.sh` 内 git 会报 `dubious ownership`。若已用 root 克隆，后续也用 root 执行即可。
+
+**3. 安装 Docker 与 Compose 插件**
+
+```bash
+bash deploy/setup-server.sh        # 普通用户会自动 sudo；顺带补装 git
+```
+
+看到 `docker --version` 和 `docker compose version` 输出版本号即成功。脚本会写入 `/etc/docker/daemon.json` 使用腾讯云内网镜像加速（`mirror.ccs.tencentyun.com`），把当前用户加入 docker 组（重新登录后免 sudo）。
+
+**4. 首次部署**
+
+```bash
+bash deploy/deploy.sh
+```
+
+- 首次运行若没有 `deploy/.env`，会自动复制模板并把 `POSTGRES_PASSWORD`、`JWT_SECRET` 替换为**随机值**（文件权限 600）；之后再次部署不会覆盖这两个密钥（数据库数据卷依赖它）。
+- 接着执行 `docker compose up -d --build --remove-orphans`：首次约 2~5 分钟（拉取 `node:22-alpine`、`postgres:16-alpine`、`caddy:2-alpine` 镜像 + `npm ci` + 建表 + 空库写入示例数据）。
+- 最后自动做本机健康检查，成功会输出 `[deploy] 部署成功 ✅` 与容器状态。
+
+验证：
+
+```bash
+curl http://127.0.0.1/api/health                  # 服务器上执行，返回 {"code":0,"data":{"ok":true,"db":"pg",...}}
+curl http://<服务器公网IP>/api/health              # 在自己电脑执行（需安全组已放行 80）
+```
+
+> **数据库如何初始化**：`api` 容器启动时依次执行 `node scripts/migrate.js`（运行 `db/schema.sql`，全部 `IF NOT EXISTS`，可重复执行）和 `node scripts/seed.js`（仅空库写入示例数据，已有数据自动跳过）。数据保存在 `pgdata` 卷，重建/更新容器不会丢。**只建表、不写演示数据**（正式上线用自有内容时）：在 `deploy/.env` 设 `SKIP_SEED=1` 后 `bash deploy/deploy.sh`；之后想手动补种：`docker compose exec api node scripts/seed.js`。
+> **体验登录与生产开关**：显式 `ALLOW_DEV_LOGIN=1/0` 优先；未设置时开发默认开启、`NODE_ENV=production` 默认关闭。验收期可保持 `ALLOW_DEV_LOGIN=1`，**正式上线必须填好 `WECHAT_APPID/WECHAT_SECRET` 后再改 `0`**，否则小程序端没有任何登录方式（一键登录会返回 403/503）。
+
+**5. 后续更新发布**
+
+```bash
+# 本机：提交并推送
+git add -A && git commit -m "feat: ..." && git push
+
+# 服务器：拉取最新代码 → 重建启动 → 健康检查（一条命令）
+cd /opt/xianpu && bash deploy/deploy.sh
+```
+
+- 默认部署 `main` 分支，可 `DEPLOY_BRANCH=master bash deploy/deploy.sh` 覆盖；`SKIP_PULL=1 bash deploy/deploy.sh` 可跳过 git 拉取，仅用服务器当前代码重建。
+- 想 push 后自动部署：复制 `deploy/github-actions-deploy.example.yml` 到 `.github/workflows/deploy.yml`，在仓库 Secrets 配置 `SERVER_HOST / SERVER_USER / SERVER_PORT / SERVER_SSH_KEY / APP_DIR`。
+- `deploy/.env` 已在 `.gitignore` 中，`git reset --hard` 不会删除它，也不会覆盖它。
+
+**6. 两种访问形态**
+
+- **暂无域名**：`deploy/.env` 保持 `SITE_ADDR=:80`，用 `http://<公网IP>/api/health` 验证；`miniprogram/config.js` 设 `SERVER_BASE = 'http://<公网IP>'`，用「真机调试」联调（发布版必须 HTTPS 域名）。
+- **有域名（大陆服务器需 ICP 备案）**：域名 A 记录解析到公网 IP → 改 `deploy/.env` 的 `SITE_ADDR=xianpu.example.com` → `bash deploy/deploy.sh`，Caddy 自动申请/续期 HTTPS 证书；`curl https://xianpu.example.com/api/health` 正常后把 `SERVER_BASE` 改成该域名。
+
+**7. 正式上线前**
+
+- `deploy/.env` 填 `WECHAT_APPID`、`WECHAT_SECRET`，`ALLOW_DEV_LOGIN=0`，重跑 `deploy.sh`；不需要演示内容时设 `SKIP_SEED=1`（仅空库生效），测试期已写入演示数据的可清理演示用户「阿弦」（`openid='dev_default'`）及其收藏夹/谱夹/求谱，或确认无用后重建数据卷（⚠️ 会清空数据库）：`cd deploy && docker compose down -v && cd .. && bash deploy/deploy.sh`。
+- 微信公众平台「开发管理 → 开发设置 → 服务器域名」配置 `https://你的域名` 到 request / uploadFile / downloadFile。
+- `miniprogram/config.js` 改正式 `SERVER_BASE`，去掉本机关闭域名校验的调试设置。
+
+**8. 运维备忘**
+
+```bash
+cd /opt/xianpu/deploy
+docker compose ps                      # 容器状态
+docker compose logs -f api             # API 日志（Ctrl+C 退出）
+docker compose restart api             # 重启 API
+docker compose exec db pg_dump -U xianpu xianpu | gzip > backup-$(date +%F).sql.gz   # 备份数据库
+# 升级 / 排障：改 deploy/.env 后 cd /opt/xianpu && bash deploy/deploy.sh
+```
+
+**Git 部署常见失败对照**
+
+| 现象 | 原因 / 解决 |
+|---|---|
+| `git fetch` 报 `Permission denied (publickey)` | Deploy Key 未加到该仓库，或 `~/.ssh/config` 的 `IdentityFile` 路径/权限（`600`）不对；`ssh -T git@github.com` 自测 |
+| `Connection timed out` / 22 端口不通 | 按步骤 1 配 `HostName ssh.github.com / Port 443` 走 443 |
+| `detected dubious ownership` | 克隆和运行 `deploy.sh` 的不是同一用户：换同一用户执行，或 `git config --global --add safe.directory /opt/xianpu` |
+| `docker compose up` 报端口占用 | 80/443 被 nginx/apache 等占用：`ss -lntp \| grep -E ':80 \|:443 '`，停掉旧服务或改 `.env` 的 `HTTP_PORT / HTTPS_PORT`（改后访问地址带端口） |
+| 容器起来了但健康检查失败 | `cd /opt/xianpu/deploy && docker compose logs --tail=100 api`；首次建库失败多为数据库还没就绪，重跑 `deploy.sh` 或等 10 秒 |
+| 拉镜像很慢 / 超时 | 确认 `/etc/docker/daemon.json` 已写入腾讯云镜像源并 `systemctl restart docker`（仅腾讯云 CVM 内网可用）；npm 构建走 npmmirror |
+
+> 说明：`deploy/.env`、`deploy/deploy.local.env`、`server/.env`、`server/.data/`、`server/uploads/`、`*.log`、`.workbuddy/`、`project.private.config.json` 已写入 `.gitignore`，不会上传到 GitHub。
+
+### 附：不走 GitHub 的本机直传方式（可选）
+
+如果服务器访问 GitHub 不稳定，也可以用本机直接上传：在项目根目录运行 `bash deploy/deploy-to-tencent.sh`（Windows 可双击 `deploy-to-tencent.bat`），首次按提示填服务器 IP / SSH 用户等并保存到 `deploy/deploy.local.env`，之后每次本地改完直接重跑即可；服务器端仍用同一套 `docker-compose.yml` 与 Caddy。详见脚本 `--help`。
 
 ## 九、常见问题
 
+- **数据库现在到底有没有用？「体验登录」是不是假登录？**：全部业务数据（用户、曲谱、和弦、收藏夹、谱夹、练习、求谱、界面配置）都落 PostgreSQL：本机默认用内嵌 PGlite（数据在 `server/.data/pg`），生产用 Compose 里的 `postgres:16`，接口层同一套 SQL。体验登录只是鉴权方式之一——未配置微信凭证时用演示账号「阿弦」签发真实 JWT，写入照常进库；配置 `WECHAT_APPID/SECRET` 后小程序自动改用 `wx.login → /api/auth/wechat`。看 `/api/health` 返回的 `db`（`pglite` / `pg`）即可确认当前数据库。
+- **如何初始化 / 重置本地数据库**：`cd server && npm run migrate`（建表，幂等）→ `npm run seed`（空库写入示例数据）→ `npm start`；重置用 `npm run reset && npm run seed`（仅开发环境有效，`NODE_ENV=production` 会被拒绝）。连接真实 PostgreSQL：`cp .env.example .env` 填 `DATABASE_URL`（云库加 `PGSSL=1`），再执行同样三条命令。
 - **「app.json 未找到」/ 模拟器启动失败**：说明导入的是仓库根目录但未配置 `miniprogramRoot`。已在根目录 `project.config.json` 增加 `"miniprogramRoot": "miniprogram/"`（`app.json` 在 `miniprogram/` 内）；保存后点「编译」或重新打开项目。
 - **自定义图标组件为什么叫 `xp-icon`**：微信内置了 `<icon>` 组件，自定义组件同名会冲突，因此统一改名为 `<xp-icon>`（目录仍在 `components/icon/`）。
 - **提示「连不上服务，请确认后端已启动」**：① 后端未启动（终端 `cd server && npm start`，或双击 `start-backend.bat`）；② 手机真机调试访问的是 `127.0.0.1`（手机自己的回环地址）——`config.js` 已改为真机自动用 `LAN_IP=192.168.0.108`，需重新编译后再点「真机调试」；③ 手机与电脑不在同一 Wi-Fi / 路由器开 AP 隔离 / Windows 防火墙拦截 Node.js（见上文放行 3000 端口）。

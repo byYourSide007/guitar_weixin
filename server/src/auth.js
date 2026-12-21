@@ -5,7 +5,14 @@ const db = require('./db');
 const { HttpError } = require('./utils');
 
 const SECRET = process.env.JWT_SECRET || 'xianpu-dev-secret-change-me';
-const DEV_LOGIN = process.env.ALLOW_DEV_LOGIN !== '0' && process.env.NODE_ENV !== 'production';
+// 显式设置 ALLOW_DEV_LOGIN=1/0 时以它为准（Docker 部署验收期可临时设为 1，上线改 0）；
+// 未设置时：开发环境默认开启，生产环境（NODE_ENV=production）默认关闭。
+const allowDevEnv = process.env.ALLOW_DEV_LOGIN;
+const DEV_LOGIN = allowDevEnv === '1'
+  ? true
+  : allowDevEnv === '0'
+    ? false
+    : process.env.NODE_ENV !== 'production';
 
 function signToken(uid) {
   return jwt.sign({ uid }, SECRET, { expiresIn: '30d' });

@@ -1,15 +1,46 @@
 #!/usr/bin/env bash
-# 服务器一键准备：安装 Docker 与 Compose 插件（Ubuntu/Debian 优先用腾讯云镜像；其他发行版回退官方脚本）
-# 用法（在服务器上，root）：bash deploy/setup-server.sh
+# 服务器一键准备（全新 Ubuntu / Debian / CentOS）：
+#   安装 git（若缺）+ Docker + Compose 插件；配置腾讯云 Docker 镜像加速与日志轮转
+# 用法（root 或普通用户均可，普通用户会自动 sudo 提权）：bash deploy/setup-server.sh
 set -euo pipefail
 
+# 普通用户自动提权（保留 SUDO_USER，用于把原用户加入 docker 组）
+if [ "$(id -u)" -ne 0 ]; then
+  if command -v sudo >/dev/null 2>&1; then
+    exec sudo bash "$0" "$@"
+  fi
+  echo "[setup] 请用 root 运行：sudo bash deploy/setup-server.sh"
+  exit 1
+fi
+
 echo "[setup] OS: $(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}" || uname -a)"
+
+APT_UPDATED=0
+apt_update_once() {
+  if [ "$APT_UPDATED" -eq 0 ]; then
+    apt-get update -y
+    APT_UPDATED=1
+  fi
+}
+
+# git 部署需要 git，健康检查/安装脚本需要 curl（精简版 Ubuntu 镜像可能没预装）
+if ! command -v git >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
+  echo "[setup] 补装 git / curl ..."
+  if [ -f /etc/debian_version ]; then
+    export DEBIAN_FRONTEND=noninteractive
+    apt_update_once
+    apt-get install -y git curl
+  elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
+    PM=$(command -v dnf || command -v yum)
+    $PM install -y git curl
+  fi
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "[setup] 安装 Docker ..."
   if [ -f /etc/debian_version ]; then
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -y
+    apt_update_once
     apt-get install -y ca-certificates curl gnupg
     install -m 0755 -d /etc/apt/keyrings
     . /etc/os-release
@@ -29,7 +60,25 @@ if ! command -v docker >/dev/null 2>&1; then
   fi
 fi
 
+# Docker Hub 镜像加速：腾讯云 CVM 内网源 + 日志轮转（已有自定义 daemon.json 时不覆盖）
+DOCKER_CONF_CHANGED=0
+if [ ! -f /etc/docker/daemon.json ]; then
+  mkdir -p /etc/docker
+  cat > /etc/docker/daemon.json <<'EOF'
+{
+  "registry-mirrors": ["https://mirror.ccs.tencentyun.com"],
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "10m", "max-file": "3" }
+}
+EOF
+  DOCKER_CONF_CHANGED=1
+  echo "[setup] 已写入 /etc/docker/daemon.json（腾讯云镜像加速 + 日志轮转）"
+fi
+
 systemctl enable --now docker
+if [ "$DOCKER_CONF_CHANGED" -eq 1 ]; then
+  systemctl restart docker >/dev/null 2>&1 || true
+fi
 
 if ! docker compose version >/dev/null 2>&1; then
   echo "[setup] 安装 Docker Compose 插件 ..."
@@ -45,6 +94,14 @@ if ! docker compose version >/dev/null 2>&1; then
   fi
 fi
 
+# 通过 sudo 调用的普通用户加入 docker 组（重新登录后 docker 命令免 sudo；deploy.sh 当前会话会自动用 sudo）
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+  if id -u "$SUDO_USER" >/dev/null 2>&1 && getent group docker >/dev/null 2>&1; then
+    usermod -aG docker "$SUDO_USER" || true
+    echo "[setup] 已将 $SUDO_USER 加入 docker 组（重新登录后生效）"
+  fi
+fi
+
 docker --version
 docker compose version
-echo "[setup] docker 就绪。下一步：cd deploy && cp .env.example .env && 修改 .env && docker compose up -d --build"
+echo "[setup] 就绪。下一步：cd $(cd "$(dirname "$0")/.." && pwd) && bash deploy/deploy.sh"

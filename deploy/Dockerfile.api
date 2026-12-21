@@ -7,9 +7,13 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 
-# 先装依赖（利用层缓存）
+# 先装依赖（利用层缓存）；NPM_REGISTRY 默认走国内镜像加速，可在 compose build.args 覆盖
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 COPY server/package.json server/package-lock.json ./server/
-RUN cd server && npm ci --omit=dev && npm cache clean --force
+RUN cd server \
+ && npm config set registry "$NPM_REGISTRY" \
+ && npm ci --omit=dev \
+ && npm cache clean --force
 
 # 业务代码 + 数据库结构（migrate.js 需要 /app/db/schema.sql）
 COPY db ./db
@@ -25,5 +29,5 @@ USER app
 WORKDIR /app/server
 EXPOSE 3000
 
-# 启动顺序：建表（幂等）→ 首次空库写入示例数据（已有数据自动跳过）→ 启动服务
-CMD ["sh", "-c", "node scripts/migrate.js && node scripts/seed.js && node src/index.js"]
+# 启动顺序：建表（幂等）→ 首次空库写入示例数据（已有数据自动跳过；SKIP_SEED=1 可跳过）→ 启动服务
+CMD ["sh", "-c", "node scripts/migrate.js && { [ \"$SKIP_SEED\" = \"1\" ] || node scripts/seed.js; } && node src/index.js"]

@@ -9,6 +9,8 @@ server/.data/
 server/uploads/*
 !server/uploads/.gitkeep
 deploy/.env
+deploy/deploy.local.env
+.deploy-release.*.tar.gz
 *.log
 
 # local tooling / OS
