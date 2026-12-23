@@ -1,6 +1,11 @@
 /** 数据服务层：曲谱、段落、和弦等共享查询 */
 const db = require('./db');
-const { mapSong, mapChord, mapVoicing } = require('./utils');
+const { mapSong, mapChord, mapVoicing, pickCoverKey } = require('./utils');
+
+/** 曲名归一化 key：去首尾空白 + 小写，用于「同名多版本」聚合 */
+function titleKeyOf(title) {
+  return String(title === undefined || title === null ? '' : title).trim().toLowerCase();
+}
 
 /** 曲谱公共 SELECT：tags 聚合 + 当前用户是否已收藏（uidPh 为 SQL 占位符，如 '$1' 或 'NULL'） */
 function songSelect(uidPh = 'NULL') {
@@ -129,4 +134,80 @@ async function getSongUserState(uid, songId) {
   };
 }
 
-module.exports = { listSongs, getSongRow, getSections, songSelect, CHORD_SELECT, mapChordWithVoicing, getChordsByNames, getSongUserState };
+/**
+ * 按「曲名 key 列表」批量取同名多版本曲谱（一次查询，避免 N+1）
+ * @param {string[]} titleKeys 归一化曲名（titleKeyOf 结果），如 ['晴天','稻香']
+ * @param {number|null} uid 当前用户 id（用于可见性：官方已发布谱 + 自己的谱）
+ * @returns {Promise<Map<string, Array<object>>>} titleKey → 版本数组（已按 rating/收藏数 排序）
+ */
+async function getSongVersionsByTitles(titleKeys, uid = null) {
+  const keys = Array.from(new Set((titleKeys || []).map(titleKeyOf).filter(Boolean)));
+  const out = new Map();
+  if (!keys.length) return out;
+  const rows = await db.q(
+    `SELECT s.id, s.title, s.artist, s.type, s.key_name, s.capo, s.difficulty, s.rating, s.favorited_count, s.album
+     FROM songs s
+     WHERE lower(btrim(s.title)) = ANY($1::text[])
+       AND ((s.source_type = 'official' AND s.owner_id IS NULL AND s.status = 'published') OR s.owner_id = $2)
+     ORDER BY s.rating DESC, s.favorited_count DESC, s.id ASC`,
+    [keys, uid || null]
+  );
+  for (const r of rows) {
+    const k = titleKeyOf(r.title);
+    if (!out.has(k)) out.set(k, []);
+    out.get(k).push({
+      id: r.id,
+      artist: r.artist || '',
+      type: r.type || '',
+      keyName: r.key_name || '',
+      capo: r.capo,
+      difficulty: r.difficulty,
+      rating: Number(r.rating || 0),
+      favoritedCount: Number(r.favorited_count || 0),
+      album: r.album || '',
+    });
+  }
+  return out;
+}
+
+/**
+ * 歌手聚合：曲谱条数 + 不同曲名数 + 热门曲（收藏数最高的那首）
+ * @returns {Promise<Array<{name:string,songCount:number,versionsCount:number,hotSongId:number,hotTitle:string,coverKey:string,coverChar:string}>>}
+ */
+async function getArtistStats(uid = null, limit = 8) {
+  const lim = Math.min(20, Math.max(1, Number(limit) || 8));
+  const rows = await db.q(
+    `SELECT s.artist,
+       count(*)::int AS song_count,
+       count(DISTINCT lower(btrim(s.title)))::int AS title_count,
+       sum(s.favorited_count)::int AS fav_sum,
+       (array_agg(s.id ORDER BY s.favorited_count DESC, s.rating DESC, s.id ASC))[1] AS hot_song_id,
+       (array_agg(s.cover_key ORDER BY s.favorited_count DESC, s.rating DESC, s.id ASC))[1] AS hot_cover_key,
+       (array_agg(s.title ORDER BY s.favorited_count DESC, s.rating DESC, s.id ASC))[1] AS hot_title
+     FROM songs s
+     WHERE ((s.source_type = 'official' AND s.owner_id IS NULL AND s.status = 'published') OR s.owner_id = $1)
+       AND COALESCE(btrim(s.artist), '') <> ''
+     GROUP BY s.artist
+     ORDER BY song_count DESC, fav_sum DESC, s.artist ASC
+     LIMIT $2`,
+    [uid || null, lim]
+  );
+  return rows.map((r) => {
+    const name = r.artist || '';
+    const hotTitle = r.hot_title || '';
+    return {
+      name,
+      songCount: Number(r.song_count || 0),
+      versionsCount: Number(r.title_count || 0),
+      hotSongId: r.hot_song_id,
+      hotTitle,
+      coverKey: r.hot_cover_key || pickCoverKey(name || hotTitle),
+      coverChar: String(hotTitle || name || '谱').slice(0, 1),
+    };
+  });
+}
+
+module.exports = {
+  listSongs, getSongRow, getSections, songSelect, CHORD_SELECT, mapChordWithVoicing, getChordsByNames, getSongUserState,
+  getSongVersionsByTitles, getArtistStats,
+};

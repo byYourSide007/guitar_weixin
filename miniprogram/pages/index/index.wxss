@@ -43,6 +43,58 @@
 
 .stack { display: flex; flex-direction: column; }
 .stack song-card { display: block; margin-bottom: 16rpx; }
+.stack .vcard { margin-bottom: 16rpx; }
+
+/* ---------- 歌曲聚合卡（同名多版本聚合） ---------- */
+.vcard {
+  padding: 18rpx 20rpx; background: #fff; border: 1rpx solid #EEE6DC; border-radius: 32rpx;
+  box-shadow: 0 16rpx 40rpx -36rpx rgba(80, 50, 20, .45);
+}
+.vc-head { display: flex; align-items: center; }
+.vc-cover { width: 108rpx; height: 108rpx; font-size: 44rpx; border-radius: 24rpx; position: relative; }
+.vc-info { flex: 1; min-width: 0; margin-left: 20rpx; }
+.vc-tline { display: flex; align-items: center; }
+.vc-title { flex: 1; min-width: 0; font-size: 29rpx; font-weight: 700; letter-spacing: .5rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-badge {
+  font-size: 19rpx; font-weight: 600; color: #C8433C; background: #FDECE9;
+  border-radius: 10rpx; padding: 4rpx 12rpx; margin-left: 12rpx; white-space: nowrap; flex-shrink: 0;
+}
+.vc-sub { font-size: 21rpx; color: #9C9286; margin-top: 6rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-tags { margin-top: 8rpx; }
+
+/* 多版本列表 */
+.vc-vers { margin-top: 14rpx; border-top: 1rpx solid #F4EEE6; padding-top: 8rpx; }
+.vc-vrow { display: flex; align-items: center; padding: 14rpx 0; }
+.vc-vtx { flex: 1; min-width: 0; }
+.vc-vtxt { display: block; font-size: 24rpx; font-weight: 600; color: #1F1B18; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-vsub { display: block; font-size: 19rpx; color: #9C9286; margin-top: 2rpx; }
+.vc-vmore { display: flex; align-items: center; justify-content: center; padding: 14rpx 0 4rpx; font-size: 21rpx; color: #C8433C; font-weight: 600; }
+.vc-vmore text { margin-right: 4rpx; }
+
+/* 单版本退化：难度 + 收藏 */
+.vc-meta { display: flex; align-items: center; font-size: 20rpx; color: #9C9286; margin-top: 12rpx; padding-left: 128rpx; }
+.vc-dots { display: inline-flex; align-items: center; margin: 0 8rpx; }
+.vc-dt { width: 9rpx; height: 9rpx; border-radius: 50%; background: #DDD4C7; margin-right: 5rpx; }
+.vc-dt.on { background: #5E564E; }
+.vc-dtxt { color: #5E564E; font-weight: 600; }
+.vc-sep { margin: 0 8rpx; color: #CFC4B6; }
+
+/* ---------- 热门歌手 ---------- */
+.artist-row { margin-top: 4rpx; }
+.acard {
+  width: 176rpx; padding: 16rpx; margin-right: 14rpx; background: #fff; border: 1rpx solid #EEE6DC;
+  border-radius: 28rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+}
+.ac-cover { width: 132rpx; height: 132rpx; font-size: 56rpx; border-radius: 24rpx; position: relative; }
+.ac-name { width: 100%; margin-top: 12rpx; font-size: 24rpx; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-hot { width: 100%; margin-top: 2rpx; font-size: 19rpx; color: #9C9286; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-cnt { font-size: 19rpx; color: #9C9286; margin-top: 2rpx; }
+
+/* 空态行动按钮 */
+.empty-act {
+  display: inline-block; margin-top: 24rpx; padding: 14rpx 44rpx; border-radius: 40rpx;
+  background: #FDECE9; color: #C8433C; font-size: 25rpx; font-weight: 600;
+}
 
 /* 和弦速查 */
 .chord-row {

@@ -1,16 +1,28 @@
 <view class="tab-page">
   <nav-bar brand="{{true}}" />
 
+  <!-- 加载态 -->
   <view class="page-pad" wx:if="{{loading}}">
     <view class="loading">正在翻开曲谱…</view>
   </view>
 
+  <!-- 错误态 -->
   <view class="page-pad" wx:elif="{{error}}">
     <view class="empty">
       <view class="e-ic"><xp-icon name="cloud" color="brand" size="52" /></view>
       <view class="e-t">内容没能加载出来</view>
       <view>{{error}}</view>
-      <view class="retry" bindtap="load">重新加载</view>
+      <view class="retry" bindtap="onRetry">重新加载</view>
+    </view>
+  </view>
+
+  <!-- 空态：4 个区块全为空 -->
+  <view class="page-pad" wx:elif="{{isEmpty}}">
+    <view class="empty">
+      <view class="e-ic"><xp-icon name="music" color="gold" size="52" /></view>
+      <view class="e-t">首页还没有内容</view>
+      <view>先去曲库挑一首想练的歌吧</view>
+      <view class="empty-act" bindtap="goLibrary">去曲库看看</view>
     </view>
   </view>
 
@@ -44,15 +56,80 @@
       <view class="hero-badge"><xp-icon name="star-fill" color="gold" size="20" /><text>{{hero.badgeText}} 人收藏</text></view>
     </view>
 
-    <!-- 为你推荐 -->
+    <!-- 为你推荐：歌曲聚合卡（同名多版本聚合，单版本自动退化为一行） -->
     <block wx:if="{{recSongs.length}}">
       <view class="sec-head">
         <view class="t">{{recTitle || '为你推荐'}}</view>
         <view class="more" bindtap="onShuffle"><text>换一批</text><xp-icon name="right" color="ink3" size="24" /></view>
       </view>
       <view class="stack">
-        <song-card class="sc-item" wx:for="{{shownRec}}" wx:key="id" song="{{item}}" variant="compact" bind:select="onSongSelect" bind:fav="onFav" />
+        <view class="vcard" wx:for="{{shownRec}}" wx:key="id" data-id="{{item.id}}" bindtap="goSong" hover-class="tap-dim">
+          <view class="vc-head">
+            <view class="cover cv-{{item.coverKey}} vc-cover">
+              <text style="position:relative;z-index:1">{{item.coverChar}}</text>
+            </view>
+            <view class="vc-info">
+              <view class="vc-tline">
+                <text class="vc-title">{{item.title}}</text>
+                <text class="vc-badge" wx:if="{{item.versionsCount > 1}}">共 {{item.versionsCount}} 个版本</text>
+              </view>
+              <view class="vc-sub" wx:if="{{item.versionsCount === 1}}">{{item.artist}} · {{item.keyName}}调 · 变调夹 {{item.capo}}品</view>
+              <view class="tags vc-tags" wx:if="{{item.versionsCount === 1}}">
+                <text class="tag hot">{{item.type}}</text>
+              </view>
+            </view>
+            <view class="fav-btn {{item.isFavorited ? 'on' : ''}}" catchtap="toggleFav" data-id="{{item.id}}">
+              <xp-icon name="{{item.isFavorited ? 'heart-fill' : 'heart'}}" color="{{item.isFavorited ? 'brand' : 'soft'}}" size="34" />
+            </view>
+          </view>
+
+          <!-- 多版本：逐条列出可点的版本 -->
+          <view class="vc-vers" wx:if="{{item.versionsCount > 1}}">
+            <view class="vc-vrow" wx:for="{{item.versions}}" wx:for-item="ver" wx:key="id" data-id="{{ver.id}}" catchtap="goSong">
+              <view class="vc-vtx">
+                <text class="vc-vtxt">{{ver.artist}} · {{ver.type}} · {{ver.keyName}}调</text>
+                <text class="vc-vsub">变调夹 {{ver.capo}}品</text>
+              </view>
+              <xp-icon name="right" color="ink3" size="22" />
+            </view>
+            <view class="vc-vmore" wx:if="{{item.versionsCount > item.versions.length}}" data-id="{{item.id}}" catchtap="goSong">
+              <text>查看全部 {{item.versionsCount}} 个版本</text>
+              <xp-icon name="right" color="brandd" size="22" />
+            </view>
+          </view>
+
+          <!-- 单版本退化：难度 + 收藏数 -->
+          <view class="vc-meta" wx:if="{{item.versionsCount === 1}}">
+            <text>难度</text>
+            <view class="vc-dots">
+              <view wx:for="{{[1, 2, 3]}}" wx:for-item="lv" wx:key="*this" class="vc-dt {{lv <= item.difficultyLevel ? 'on' : ''}}"></view>
+            </view>
+            <text class="vc-dtxt">{{item.difficultyText}}</text>
+            <text class="vc-sep">·</text>
+            <text>{{item.favText}} 人收藏</text>
+          </view>
+        </view>
       </view>
+    </block>
+
+    <!-- 热门歌手 -->
+    <block wx:if="{{artists.length}}">
+      <view class="sec-head">
+        <view class="t">热门歌手</view>
+        <view class="sec-note"><text>按曲谱数排序</text></view>
+      </view>
+      <scroll-view scroll-x class="hscroll artist-row" enhanced show-scrollbar="{{false}}">
+        <view class="hscroll-in">
+          <view class="acard" wx:for="{{artists}}" wx:key="name" data-id="{{item.hotSongId}}" bindtap="goSong" hover-class="tap-dim">
+            <view class="cover cv-{{item.coverKey}} ac-cover">
+              <text style="position:relative;z-index:1">{{item.coverChar}}</text>
+            </view>
+            <text class="ac-name">{{item.name}}</text>
+            <text class="ac-hot">{{item.hotTitle}}</text>
+            <text class="ac-cnt">{{item.songCount}} 首谱</text>
+          </view>
+        </view>
+      </scroll-view>
     </block>
 
     <!-- 和弦速查 -->
