@@ -1,31 +1,96 @@
-# deps
+# ===================== 依赖 / 构建产物 =====================
 node_modules/
 server/node_modules/
+miniprogram/node_modules/
 miniprogram/miniprogram_npm/
+dist/
+build/
+out/
+*.tsbuildinfo
+.cache/
+.turbo/
+.parcel-cache/
+.eslintcache
+.stylelintcache
 
-# runtime data & secrets（绝不入库）
+# 测试 / 覆盖率
+coverage/
+.nyc_output/
+*.lcov
+
+# ===================== 运行数据与密钥（绝不入库） =====================
 server/.env
+server/.env.*
+!server/.env.example
 server/.data/
 server/uploads/*
 !server/uploads/.gitkeep
 deploy/.env
+deploy/.env.*
+!deploy/.env.example
 deploy/deploy.local.env
+!deploy/deploy.local.env.example
 .deploy-release.*.tar.gz
-*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
 
-# local tooling / OS
+# 日志 / 临时文件
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+*.pid
+*.seed
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*~
+*.swp
+*.swo
+*.swn
+
+# ===================== 本地工具 / 编辑器 / 系统 =====================
 .DS_Store
+._*
+.Spotlight-V100
+.Trashes
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 .idea/
 .vscode/
 .history/
+*.sublime-workspace
+*.sublime-project
+*.iml
+.vim/
+.emacs.d/
+.trae/
+.cursor/
+.claude/
+.windsurf/
 
-# WeChat DevTools 本机私有配置（含本机调试设置）
+# ===================== 微信开发者工具 / 小程序 =====================
+# 本机私有配置（含 AppID、调试设置、编译模式）
 project.private.config.json
 project.private.config.json.*
 miniprogram/project.private.config.json
+miniprogram/project.private.config.json.*
+# DevTools 本地缓存与上传临时文件
+.miniprogram-cache/
+miniprogram/.miniprogram-cache/
+*.wxapkg
+miniprogram/cloudfunctions/**/node_modules/
 
-# WorkBuddy 工作区数据 & 导出物
+# ===================== WorkBuddy / AI 工作区数据 & 导出物 =====================
 .workbuddy/
 *.miora
 searched-images/
